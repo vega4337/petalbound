@@ -949,3 +949,9 @@ h1 .flower {
   .touch-pad.left { left:max(12px,calc(env(safe-area-inset-left) + 8px)); }
   .touch-pad.right { right:max(12px,calc(env(safe-area-inset-right) + 8px)); }
 }
+@media(pointer:coarse) and (orientation:landscape) and (max-height:500px) {
+  .touch-pad.left {
+    left:max(10px,calc(env(safe-area-inset-left) - 8px));
+    bottom:max(10px,calc(env(safe-area-inset-bottom) - 4px));
+  }
+}

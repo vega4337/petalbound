@@ -92,7 +92,16 @@ api.togglePause();let x=g.player.x;step(30);assert(g.state==='PAUSED'&&g.player.
 const event=code=>({code,repeat:false,preventDefault(){}});
 handlers['window:keydown'](event('KeyD'));assert(keys.right);handlers['window:keyup'](event('KeyD'));assert(!keys.right);
 handlers['touch-right:pointerdown']({pointerId:1,preventDefault(){}});handlers['touch-jump:pointerdown']({pointerId:2,preventDefault(){}});assert(keys.right&&keys.jump);
-handlers['touch-jump:pointerup']({pointerId:2});assert(keys.right&&!keys.jump);handlers['touch-right:pointercancel']({pointerId:1});assert(!keys.right);
+const slide=target=>{
+  sandbox.document.elementFromPoint=()=>target&&{closest:()=>target};
+  handlers['touch-right:pointermove']({pointerId:1,clientX:20,clientY:30});
+};
+slide(null);assert(keys.right&&keys.jump);
+slide(element('touch-left'));assert(keys.left&&!keys.right&&keys.jump);
+slide(element('touch-right'));assert(!keys.left&&keys.right&&keys.jump);
+slide(element('touch-left'));
+handlers['touch-jump:pointerup']({pointerId:2});assert(keys.left&&!keys.jump);
+handlers['touch-right:pointercancel']({pointerId:1});assert(!keys.left&&!keys.right);
 reset();g.checkpoint=38400;g.nextCheckpoint=43200;g.player.x=38800;g.maxX=38800;g.world.stream(38800,38400);g.boss=api.makeKeeper();g.boss.active=true;
 assert(g.world.chunks.get(41).enemies.length===0,'Guardian arena is clear');
 for(let i=0;i<5;i++){

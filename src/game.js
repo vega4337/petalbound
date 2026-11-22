@@ -236,19 +236,33 @@
       syncInput();
     }
   });
-  for(const button of document.querySelectorAll('[data-control]')) {
+  const touchButtons=document.querySelectorAll('[data-control]');
+  function updateTouchButtons() {
+    const active=new Set(touchPointers.values());
+    for(const button of touchButtons)button.classList.toggle('down',active.has(button.dataset.control));
+    syncInput();
+  }
+  for(const button of touchButtons) {
     button.addEventListener('pointerdown',e=> {
       e.preventDefault();
       audio.unlock();
       button.setPointerCapture(e.pointerId);
       touchPointers.set(e.pointerId,button.dataset.control);
-      button.classList.add('down');
-      syncInput();
+      updateTouchButtons();
     });
+    if(button.dataset.control==='left'||button.dataset.control==='right') {
+      button.addEventListener('pointermove',e=> {
+        if(!touchPointers.has(e.pointerId))return;
+        const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-control]');
+        const direction=target?.dataset.control;
+        if((direction==='left'||direction==='right')&&direction!==touchPointers.get(e.pointerId)) {
+          touchPointers.set(e.pointerId,direction);
+          updateTouchButtons();
+        }
+      });
+    }
     const release=e=> {
-      touchPointers.delete(e.pointerId);
-      if(![...touchPointers.values()].includes(button.dataset.control))button.classList.remove('down');
-      syncInput();
+      if(touchPointers.delete(e.pointerId))updateTouchButtons();
     };
     button.addEventListener('pointerup',release);
     button.addEventListener('pointercancel',release);

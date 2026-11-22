@@ -28,11 +28,19 @@ window.PetalArt = class PetalArt {
       const ih = H + 26, iw = ih * image.width / image.height;
       const offset = menu ? Math.sin(t * .025) * 60 : cam * .13;
       const start = Math.floor(offset / iw);
-      for (let i = start; i < Math.ceil((offset + width)/iw) + 1; i++) {
-        const xx = i * iw - offset;
-        c.save(); c.translate(xx, -13 + Math.sin(t*.1)*3);
-        if (((i%2)+2)%2) { c.translate(iw,0); c.scale(-1,1); }
-        c.drawImage(image,0,0,iw,ih); c.restore();
+      // Draw horizontal bounds in canvas pixels so adjacent paintings share an exact edge.
+      const pixelScale = c.getTransform().a;
+      c.setTransform(1,0,0,pixelScale,0,0);
+      const top = -13 + Math.sin(t*.1)*3;
+      for (let i = start; i < Math.ceil((offset + width)/iw); i++) {
+        const left = Math.round((i * iw - offset) * pixelScale);
+        const right = Math.round(((i + 1) * iw - offset) * pixelScale);
+        const mirrored = i % 2 !== 0;
+        c.save();
+        c.translate(mirrored ? right : left, top);
+        if (mirrored) c.scale(-1,1);
+        c.drawImage(image,0,0,right-left,ih);
+        c.restore();
       }
       c.restore();
     }

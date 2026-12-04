@@ -74,7 +74,7 @@ The field-guide **?** button explains the mechanics. The sliders button opens mu
 ## Story, secrets, and progression
 
 - **Meadow of Dawn:** learn the terrain and find the first three memory petals.
-- **Echo Grotto:** the first meadow bridge hides a route through five underground chambers. Three singing crystals can reveal the memory petal from the bypassed meadow. The sunshaft leads back to the first garden.
+- **Echo Grotto:** the first meadow bridge hides a route through seven underground chambers. Falling crystals shed dust before they break loose. Ride a blue updraft, then board the lantern-lit ore cart and jump the broken signals. Three singing crystals can reveal the memory petal from the bypassed meadow. The sunshaft leads back to the first garden.
 - **First checkpoint garden, around 600 m:** permanent petal dash unlocks. Dash through any critter, including spiky hedgehogs.
 - **Cotton Candy Clouds:** double jump unlocks. Bounce clouds and drifting leaf platforms reward controlled jumps.
 - **Sherbet Desert:** leaf glide unlocks. Hold jump while falling; keep moving on sinking sandbars.

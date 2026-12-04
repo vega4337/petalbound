@@ -121,9 +121,11 @@ const surfaceDistance=g.maxX;
 keys.right=false;step(90);
 api.render();
 api.die();step(160);assert(g.world===g.cave&&g.lives===2&&g.player.x===100,'Underground retry');
-const jumps=[315,500,915,1260,2010,2202,2397,3030,3220,3454,3940,4120,4310];
+const jumps=[315,500,915,1260,2010,2202,2397,3030,3220,3454,3890,4390,4860,5390,5860,6040,6230];
 keys.right=true;
 for(let i=0,j=0;i<3000&&g.world===g.cave;i++){
+  // The approaching runner can see the dust, stop, and let the two long falls pass.
+  keys.right=!g.cave.falls.some(stone=>stone.reach===270&&stone.state!=='spent'&&stone.x-g.player.x<172&&stone.x>g.player.x);
   if(j<jumps.length&&g.player.x>=jumps[j]&&g.player.grounded){
     keys.jump=true;keys.buffer=.13;j++;
   }
@@ -141,7 +143,21 @@ for(let i=0;i<125;i++)step();
 assert(g.player.x>1500&&g.world===g.surface,'Jump across the meadow without visiting');
 g.player.x=1430;g.player.y=600;g.player.vy=150;step();
 assert(g.world===g.cave&&g.cave.chimes===0);
-g.player.x=4555;g.player.y=325-g.player.h;step();
+const room=g.cave;
+g.player.x=2135;g.player.y=532;step();
+assert(g.player.vy < -800,'Blue vent gives a stronger lift than an ordinary jump');
+g.player.x=1768;g.player.y=532;g.player.vy=0;g.player.vx=0;g.player.invincible=0;
+keys.right=false;step(155);
+assert(g.deathTimer>0,'Waiting under a loosened crystal costs a life');
+step(170);
+g.player.x=3985;g.player.y=532;step(10);
+assert.equal(room.cart.state,'rolling');
+api.togglePause();const hold=room.cart.x;step(60);
+assert.equal(room.cart.x,hold,'Pausing freezes the rail ride');api.togglePause();
+step(490);
+assert.equal(room.respawn,3850);assert.equal(room.cart.state,'waiting','A missed signal returns the cart to the station');
+assert.equal(g.player.x,3850,'Retry begins at the rail lantern');
+g.player.x=6475;g.player.y=325-g.player.h;step();
 assert(g.world===g.surface&&!g.relics.has(0),'Sunshaft is open without the crystals');
 api.start('endless');g.player.x=1440;g.player.y=610;step();assert.equal(g.cave,null);
 api.render();

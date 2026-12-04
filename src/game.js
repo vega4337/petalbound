@@ -836,13 +836,14 @@
       setState('GAMEOVER');
     }else {
       const cave=game.world===game.cave;
-      const x=cave?100:game.checkpoint>0?game.checkpoint+115:110;
+      if(cave)game.cave.resetRide();
+      const x=cave?game.cave.respawn:game.checkpoint>0?game.checkpoint+115:110;
       game.player=new Player(x);
       game.camera=Math.max(0,x-viewW*.28);
       game.camY=0;
       game.world.stream(x,game.checkpoint);
       clearInput();
-      toast('A fresh little breath.',cave?'Back beneath the roots':game.checkpoint>0?'Back at your checkpoint garden':'The meadow is waiting for you',2.6);
+      toast('A fresh little breath.',cave?(x>100?'Back at the rail lantern':'Back beneath the roots'):game.checkpoint>0?'Back at your checkpoint garden':'The meadow is waiting for you',2.6);
     }
   }
   function changePassage(entering){
@@ -895,15 +896,24 @@
     game.world.stream(p.x,game.checkpoint);
     const previousBottom=p.y+p.h;
     updateDrifters(dt);
-    p.update(dt);
     const inCave=game.world===game.cave;
+    if(inCave)game.cave.ride(dt,p,input,()=>audio.tone(138,.064,'triangle',.065,0,69,750));
+    p.update(dt);
     if(game.mode==='story'&&game.deathTimer<=0){
       const center=p.x+p.w/2, feet=p.y+p.h;
       if(!inCave&&Math.abs(center-grotto.entrance)<82&&feet>GROUND+25&&p.vy>0){
         changePassage(true);return;
       }
       if(inCave){
-        p.x=Math.min(p.x,4770-p.w);
+        const room=game.cave;
+        p.x=Math.min(p.x,grotto.daylight.x+200-p.w);
+        if(center>=3840&&room.respawn===100){
+          room.respawn=3850;
+          toast('The rail lantern is lit','Jump onto the cart, then jump the amber signals.',3.8);
+          audio.fx('checkpoint');
+        }
+        room.hazards(dt,p,hurt,burst,sound=>audio.fx(sound));
+        if(game.deathTimer>0)return;
         if(Math.abs(center-grotto.daylight.x)<27&&feet<=grotto.daylight.y+29){
           changePassage(false);return;
         }
@@ -1458,10 +1468,11 @@
         for(const d of c.decor)drawDecor(d,t);
         if(c.shrine)drawShrine(c,t);
       }
-      if(inCave)grotto.exit(ctx,game.cave,caveTime);
+      if(inCave){grotto.mine(ctx,game.cave,cam,viewW,caveTime);grotto.exit(ctx,game.cave,caveTime);}
       else if(game.mode==='story'&&Math.abs(cam-grotto.entrance)<viewW+200)grotto.mouth(ctx,caveTime);
       for(const p of game.world.platforms)if(p.x>cam-250&&p.x<cam+viewW+100){
-        if(inCave)grotto.terrain(ctx,p,true);else drawPlatform(p,theme,t);
+        if(inCave){if(p.type!=='cart')grotto.terrain(ctx,p,true);}
+        else drawPlatform(p,theme,t);
       }
       for(const b of game.world.blocks)if(b.x>cam-100&&b.x<cam+viewW+100)drawBlock(b,t);
       for(const c of game.world.pickups)if(c.x>cam-100&&c.x<cam+viewW+100)drawPickup(c,t);

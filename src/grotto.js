@@ -1,7 +1,7 @@
 /* Echo Grotto is a small, persistent side room within a meadow run. Distances
    here are local: the garden and realm counters belong to the surface path. */
 window.PetalGrotto = (() => {
-  const entrance = 1445, returnX = 4670, daylight = {x:4570, y:298};
+  const entrance = 1445, returnX = 4670, daylight = {x:6490, y:298};
   const minerals = [
     ['#68dcdb', '#b9fff1', '#367f98'],
     ['#bb92e4', '#f2d5ff', '#765595'],
@@ -19,7 +19,7 @@ window.PetalGrotto = (() => {
       // Each chamber has a straightforward lower path and a different silhouette.
       const floors = [
         [[0,960]], [[0,350],[440,520]], [[0,960]],
-        [[0,295],[385,275],[746,214]], [[0,960]]
+        [[0,295],[385,275],[746,214]], [[0,280]], [[810,150]], [[0,960]]
       ];
       this.floor = [];
       floors.forEach((segments, i) => {
@@ -32,7 +32,7 @@ window.PetalGrotto = (() => {
        [1215,492,120],[1415,443,155],[1670,492,135],
        [2040,490,165],[2250,395,155],[2450,309,200],[2690,394,125],
        [3100,485,145],[3360,432,140,'drift'],[3630,493,140],
-       [4000,492,145],[4180,409,145],[4370,325,310]].forEach(s=>shelf(...s));
+       [5920,492,145],[6100,409,145],[6290,325,310]].forEach(s=>shelf(...s));
 
       const item = (x,y,type,extra={}) => this.pickups.push({
         x,y,baseY:y,type,w:20,h:24,phase:x*.09,dead:false,...extra
@@ -41,11 +41,12 @@ window.PetalGrotto = (() => {
        [1180,525],[1260,444],[1380,422],[1480,397],[1845,525],
        [2020,530],[2090,445],[2280,350],[2380,338],[2680,354],
        [3045,526],[3140,442],[3240,425],[3380,384],[3640,449],
-       [3940,521],[4035,450],[4210,365],[4390,280]].forEach(([x,y])=>item(x,y,'coin'));
+       [3980,494],[5955,450],[6130,365],[6310,280]].forEach(([x,y])=>item(x,y,'coin'));
       [[635,370],[2540,264],[3420,388]].forEach(([x,y],i)=>item(x,y,'chime',{note:i}));
       item(1740,445,'gem');
+      item(2150,305,'gem');
       // The petal is the same memory that grows in the bypassed meadow section.
-      item(4500,278,'relic',{id:0,dead:true});
+      item(6420,278,'relic',{id:0,dead:true});
       const animal = (x,y,type,range) => this.enemies.push({
         x,y,baseX:x,baseY:y,w:34,h:26,type,t:x*.014,vx:34,
         left:x-range,right:x+range,dead:false,squish:0
@@ -55,9 +56,73 @@ window.PetalGrotto = (() => {
       animal(2210,550,'mole',100);
       animal(2800,460,'bat',64);
       animal(3500,550,'mole',42);
+      this.respawn=100;
+      this.falls=[[775,175],[1785,270],[2710,190],[3760,270],[5880,175]].map(([x,reach])=>({x,reach,y:228,clock:0,state:'ready'}));
+      this.vent={x:2150, armed:true};
+      this.cart={x:3980,y:524,w:92,h:18,type:'cart',state:'waiting',speed:0,sink:0};
+      this.platforms.push(this.cart);
+      this.signals=[4500,4970,5500];
+      for(const x of this.signals){
+        for(let j=-1;j<=1;j++)item(x+j*34,399+Math.abs(j)*17,'coin');
+      }
       this.surfaces = this.floor.concat(this.platforms);
     }
-    stream() {} // The five authored chambers stay resident until the run ends.
+    stream() {}
+    resetRide(){
+      Object.assign(this.cart,{x:3980,state:'waiting',speed:0});
+      for(const stone of this.falls)Object.assign(stone,{state:'ready',clock:0,y:228});
+      this.vent.armed=true;
+    }
+    ride(dt,p,input,clack){
+      const cart=this.cart;
+      if(cart.state==='docked'&&input.left&&p.grounded&&Math.abs(p.y+p.h-cart.y)<2&&
+         p.x+p.w>cart.x&&p.x<cart.x+cart.w){
+        cart.state='returning';cart.speed=0;cart.offset=(cart.w-p.w)/2;
+      }
+      if(cart.state==='home'&&(input.right||p.x+p.w<cart.x))cart.state='waiting';
+      if(cart.state==='waiting'&&p.grounded&&p.x+p.w>cart.x+8&&p.x<cart.x+cart.w+34){
+        cart.state='rolling';cart.offset=(cart.w-p.w)/2;
+        p.y=cart.y-p.h;p.vy=0;
+      }
+      if(cart.state!=='rolling'&&cart.state!=='returning')return;
+      cart.speed=Math.min(420,cart.speed+dt*270);
+      const oldJoint=Math.floor(cart.x/103);
+      const direction=cart.state==='rolling'?1:-1;
+      cart.x=Math.max(3980,Math.min(5700,cart.x+direction*cart.speed*dt));
+      if(Math.floor(cart.x/103)!==oldJoint)clack();
+      p.x=cart.x+cart.offset;
+      if(direction===1&&cart.x>=5700)cart.state='docked';
+      if(direction===-1&&cart.x<=3980)cart.state='home';
+    }
+    hazards(dt,p,hurt,burst,fx){
+      const feet=p.y+p.h,center=p.x+p.w/2;
+      const vent=this.vent;
+      if(Math.abs(center-vent.x)>43)vent.armed=true;
+      if(vent.armed&&Math.abs(center-vent.x)<34&&feet>=480&&p.vy<=10){
+        p.vy=-875;p.grounded=false;p.coyote=0;vent.armed=false;
+        burst(vent.x,550,'#a4e8ee',14,125);fx('jump');
+      }
+      for(const stone of this.falls){
+        if(stone.state==='ready'&&Math.abs(center-stone.x)<stone.reach){
+          stone.state='warning';stone.clock=0;
+        }
+        if(stone.state==='warning'){
+          stone.clock+=dt;
+          if(stone.clock>.48){stone.state='dropping';stone.clock=0;}
+        }else if(stone.state==='dropping'){
+          stone.clock+=dt;
+          stone.y=228+840*stone.clock**2;
+          if(Math.abs(center-stone.x)<p.w*.5+10&&feet>stone.y-40&&p.y<stone.y)hurt();
+          if(stone.y>=576){
+            stone.state='spent';burst(stone.x,572,'#b6cdda',10,90);
+            if(Math.abs(center-stone.x)<420)fx('bump');
+          }
+        }
+      }
+      if(this.cart.state==='rolling'||this.cart.state==='returning')for(const x of this.signals){
+        if(p.x<x+11&&p.x+p.w>x-11&&feet>486&&p.y<533)hurt();
+      }
+    }
     solids() { return this.surfaces; }
   }
 
@@ -131,6 +196,20 @@ window.PetalGrotto = (() => {
       for(let i=0;i<13;i++){
         const [px,py]=inner[i], a=i*Math.PI*2/13;
         crystal(c,px,py,18+10*(i%3),minerals[1],a+Math.PI*1.5);
+      }
+    }
+    // The pumps in the rail gallery are cut into the far wall.
+    if(shift+width>3010&&shift<4340){
+      for(const [x,y,r] of [[3350,365,104],[3512,412,62],[3910,390,86]]){
+        oval(c,x,y,r+18,r+18,'#292937');oval(c,x,y,r+5,r+5,'#685257');
+        oval(c,x,y,r-5,r-5,'#292e40');
+        c.save();c.translate(x,y);c.rotate(t*(r===62?-.16:.095));
+        for(let i=0;i<10;i++){
+          c.rotate(Math.PI/5);
+          polygon(c,[[-5,0],[5,0],[10,-r+4],[-4,-r+4]],'#725b5b');
+          polygon(c,[[-13,-r+3],[12,-r-4],[14,-r-12],[-12,-r-7]],'#886b64');
+        }
+        c.restore();oval(c,x,y,14,14,'#a17f6b');oval(c,x,y,7,7,'#4b434b');
       }
     }
     if(!light){
@@ -226,11 +305,94 @@ window.PetalGrotto = (() => {
     crystal(c,p.x+10,y,29,colors,Math.sin(t+p.note)*.09);
     oval(c,p.x+10,y+5,8,1.6,colors[1]);
   }
+  function lantern(c,x,y,lit){
+    const tint=lit?'#ffe1a0':'#97e2d3';
+    glow(c,x,y,33,lit?'#ffc36b62':'#85f6e669');
+    polygon(c,[[x-7,y-6],[x+7,y-6],[x+5,y+8],[x-5,y+8]],'#37484b');
+    polygon(c,[[x-4,y-4],[x+4,y-4],[x+3,y+5],[x-3,y+5]],tint);
+    oval(c,x,y-7,8,2,'#796958');
+  }
+  function mine(c,room,cam,width,t){
+    const end=cam+width;
+    if(end>3770&&cam<5890){
+      const left=Math.max(cam-15,3950),right=Math.min(end+15,5795);
+      for(let x=4020;x<5800;x+=172){
+        if(x<cam-180||x>end+30)continue;
+        polygon(c,[[x,573],[x+13,573],[x+20,720],[x+7,720]],'#56434a');
+        polygon(c,[[x,678],[x+152,578],[x+166,578],[x+7,691]],'#493d48');
+      }
+      if(right>left){
+        c.fillStyle='#6b5150';c.fillRect(left,565,right-left,12);
+        for(let x=3954;x<5800;x+=31)if(x>=left&&x<right){c.fillStyle='#9b7765';c.fillRect(x,559,10,13);}
+        c.fillStyle='#a1a7aa';c.fillRect(left,556,right-left,3);
+      }
+      for(const x of room.signals){
+        c.fillStyle='#685455';c.fillRect(x-6,501,12,54);
+        polygon(c,[[x-18,495],[x+16,482],[x+21,491],[x-14,505]],'#be8069');
+        lantern(c,x,486,true);
+      }
+      const cart=room.cart;
+      for(const k of [17,72]){
+        const x=cart.x+k;oval(c,x,549,9,9,'#1b2331');oval(c,x,549,5,5,'#87939a');
+        oval(c,x+2*Math.cos(cart.x*.12),549+2*Math.sin(cart.x*.12),1.6,1.6,'#e4be98');
+      }
+      polygon(c,[[cart.x,524],[cart.x+92,524],[cart.x+81,546],[cart.x+12,546]],'#936d5c');
+      c.fillStyle='#d4b598';c.fillRect(cart.x-1,522,94,4);
+      for(const k of [13,38,65])oval(c,cart.x+k,533,2,2,'#e1c7a2');
+      lantern(c,cart.x+83,531,true);
+      // Station lamp marks the local retry point.
+      c.fillStyle='#695057';c.fillRect(3854,471,7,105);c.fillRect(3854,468,28,5);
+      lantern(c,3876,487,room.respawn>100);
+    }
+    for(const stone of room.falls){
+      if(stone.state==='spent'||stone.x<cam-70||stone.x>end+70)continue;
+      const x=stone.x+(stone.state==='warning'?Math.sin(stone.clock*42)*3:0),y=stone.y;
+      if(stone.state!=='dropping'){
+        polygon(c,[[x-57,165],[x+42,160],[x+31,182],[x-14,191]],'#313144');
+      }
+      polygon(c,[[x-15,y-53],[x+12,y-50],[x+8,y-19],[x,y]],'#9097b1');
+      polygon(c,[[x-15,y-53],[x-2,y-41],[x,y],[x-9,y-21]],'#c1cddd');
+      if(stone.state==='warning'||stone.state==='dropping'){
+        oval(c,x,574,16,3,'#f5dca299');
+        if(stone.state==='warning')for(let j=0;j<5;j++)oval(c,x+j*4-9,y+(stone.clock*230+j*19)%112,1.8,3,'#c9bfaa');
+      }
+    }
+    const vx=room.vent.x;
+    if(vx>cam-80&&vx<end+80){
+      glow(c,vx,548,67,'#72d7e34f');
+      for(let j=0;j<8;j++){
+        const rise=(t*90+j*21)%162;
+        const x=vx+Math.sin(rise*.028+j)*18;
+        c.strokeStyle='#a9f0ec70';c.lineWidth=1.8;c.beginPath();c.moveTo(x,570-rise);
+        c.quadraticCurveTo(x+8,560-rise,x+2,549-rise);c.stroke();
+      }
+      for(const k of [-1,1])cluster(c,vx+30*k,576,25,minerals[0]);
+    }
+  }
   function mouth(c,t) {
-    glow(c,entrance,618,65,'#6bd4d451');
+    // Through this one break in the meadow you can see the far wall of a shaft.
+    const x0=entrance-55,y0=580;
+    const recess=c.createLinearGradient(0,y0,0,718);
+    recess.addColorStop(0,'#46595a18');recess.addColorStop(.38,'#324b4ee0');recess.addColorStop(1,'#202e38');
+    polygon(c,[[x0,y0],[x0+16,598],[x0+57,609],[x0+87,591],[x0+110,y0],
+      [x0+110,730],[x0,730]],recess);
+    polygon(c,[[x0,585],[x0+7,590],[x0+22,635],[x0+12,648],[x0+18,671],[x0,689]],'#485e5e');
+    polygon(c,[[x0+110,589],[x0+96,600],[x0+86,652],[x0+101,671],[x0+110,706]],'#506766');
+    cluster(c,x0+78,662,18,minerals[0]);
+    glow(c,entrance+12,654,46,'#6bd4d45e');
     cluster(c,entrance-54,576,14,minerals[0]);
     cluster(c,entrance+59,576,10,minerals[0]);
-    for(let i=0;i<3;i++)oval(c,entrance+Math.sin(i*4)*4,597+i*19+Math.sin(t+i)*2,2,3,'#a3e7dc');
+    // A lamp hangs inside the bank. One pale moth keeps slipping underneath.
+    c.strokeStyle='#635547';c.lineWidth=3;c.beginPath();c.moveTo(entrance-64,572);
+    c.quadraticCurveTo(entrance-25,577,entrance-32,594);c.stroke();
+    c.strokeStyle='#68594e';c.lineWidth=1.7;c.beginPath();c.moveTo(entrance-32,591);
+    c.lineTo(entrance-32,608);c.stroke();
+    c.save();c.translate(entrance-32,612);c.scale(1.3,1.3);lantern(c,0,0,true);c.restore();
+    const phase=t*.98,x=entrance-32+Math.cos(phase)*25,y=561+Math.sin(phase)*39;
+    const wing=3+2*Math.abs(Math.cos(t*8));
+    glow(c,x,y,11,'#daffe86c');
+    oval(c,x-3,y-2,wing,2.6,'#d5fff1',.48);oval(c,x+3,y-2,wing,2.6,'#e7fff5',-.48);
+    oval(c,x,y,1.3,3,'#749c8b');
   }
   function exit(c,room,t) {
     const x=daylight.x,y=325;
@@ -243,5 +405,5 @@ window.PetalGrotto = (() => {
     }
     for(let i=0;i<4;i++)oval(c,x+Math.sin(i*6+t*.6)*15,y-22-i*23,2,2,'#ffedba');
   }
-  return {Room,entrance,returnX,daylight,background,terrain,animal,chime,mouth,exit,minerals};
+  return {Room,entrance,returnX,daylight,background,terrain,animal,chime,mouth,mine,exit,minerals};
 })();

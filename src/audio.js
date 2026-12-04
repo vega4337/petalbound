@@ -107,7 +107,7 @@ window.PetalSoundtrack = class PetalSoundtrack {
       else track.media?.pause();
     }
   }
-  mix(biome, blend, muted, paused) {
+  mix(biome, blend, muted, paused, next = (biome + 1) % Math.min(4, this.tracks.length)) {
     if (!this.started) return;
     if (paused) { if (!this.paused) this.pause(); return; }
     this.paused = false;
@@ -115,7 +115,6 @@ window.PetalSoundtrack = class PetalSoundtrack {
       this.lastResume = Date.now();
       this.ctx.resume().catch(() => {});
     }
-    const next = (biome + 1) % this.tracks.length;
     this.wanted = new Set([biome, next]);
     this.sync();
     this.failed = this.tracks[biome].failed;

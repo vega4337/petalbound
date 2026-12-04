@@ -9,6 +9,7 @@ window.PetalAssets = (() => {
     creatures: 'assets/art/creatures-atlas.png'
   };
   const music = ['meadow', 'clouds', 'desert', 'twilight'].map(name => `assets/audio/${name}.wav?v=arrangements-2`);
+  music.push('assets/audio/echo-grotto.mp3');
   const images = {}, failures = [];
   let completed = 0;
   const jobs = Object.entries(paths).map(([name, path]) => new Promise(resolve => {

@@ -1,15 +1,16 @@
 {
   "edition": "Petalbound Deluxe — The Four Lights",
-  "runtime": "Build-free HTML / CSS / JavaScript with bundled PNG and WAV assets",
+  "runtime": "Build-free HTML / CSS / JavaScript with bundled PNG, WAV and MP3 assets",
   "artwork": {
     "panoramas": 4,
     "sprite_atlases": 2,
     "creation": "Built-in image generation; prompt set in assets/art/ART-NOTES.md"
   },
   "audio": {
-    "music_loops": 4,
-    "seconds_per_loop": 192,
-    "format": "24 kHz 16-bit mono WAV",
+    "music_loops": 5,
+    "realm_seconds_per_loop": 192,
+    "cavern_loop": "40 seconds, 24 kHz mono MP3",
+    "realm_format": "24 kHz 16-bit mono WAV",
     "sound_effects": "Web Audio synthesized",
     "arrangement": "64 bars at 80 BPM; eight evolving sections per realm",
     "playback": "Web Audio buffer loops with current/next realm crossfades; HTML audio fallback for local files"

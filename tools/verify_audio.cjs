@@ -56,6 +56,12 @@ const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve()
   assert(music.tracks[2].source);
   assert(music.tracks[3].failed);
   assert.equal(music.failed, false, 'Next realm failure does not stop current music');
+  const realms = new Music(['meadow','clouds','desert','twilight','cavern']);
+  realms.start(context); realms.mix(0, 1, false, false, 4); await flush();
+  realms.mix(0, 1, false, false, 4);
+  assert(realms.tracks[4].gain.gain.value>0 && realms.tracks[0].gain.gain.value===0);
+  realms.mix(3, .5, false, false); await flush();
+  assert(realms.wanted.has(0) && !realms.wanted.has(4), 'Twilight returns to meadow');
   const late = new Music(['a', 'b']); late.start(context); late.pause(); await flush();
   assert.equal(late.tracks[0].source, null, 'Loading completion respects pause');
   late.start(); assert(late.tracks[0].source);

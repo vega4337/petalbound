@@ -1,6 +1,6 @@
 # Petalbound Deluxe — The Four Lights
 
-A complete, build-free browser platformer with original painted scenery and character sprites, four pre-rendered instrumental loops, a four-realm story, an encounter with the Moonkeeper, and an independent endless mode.
+A complete, build-free browser platformer with original painted scenery and character sprites, four realm scores and a hidden cavern theme, a four-realm story, an encounter with the Moonkeeper, and an independent endless mode.
 
 **Everything required to play is included.** There are no remote scripts, CDN dependencies, API keys, account requirements, paid asset packs, or runtime package installations.
 
@@ -74,6 +74,7 @@ The field-guide **?** button explains the mechanics. The sliders button opens mu
 ## Story, secrets, and progression
 
 - **Meadow of Dawn:** learn the terrain and find the first three memory petals.
+- **Echo Grotto:** the first meadow bridge hides a route through five underground chambers. Three singing crystals can reveal the memory petal from the bypassed meadow. The sunshaft leads back to the first garden.
 - **First checkpoint garden, around 600 m:** permanent petal dash unlocks. Dash through any critter, including spiky hedgehogs.
 - **Cotton Candy Clouds:** double jump unlocks. Bounce clouds and drifting leaf platforms reward controlled jumps.
 - **Sherbet Desert:** leaf glide unlocks. Hold jump while falling; keep moving on sinking sandbars.
@@ -95,24 +96,25 @@ Browser storage is local: switching browsers, switching from a local file to Git
 
 ## Replace the soundtrack or artwork
 
-No replacement is necessary: the project includes six painted image files and four complete music loops.
+No replacement is necessary: the project includes six painted image files, four realm music loops, and a 40-second cavern score.
 
 ### Add your own music
 
 1. Put your audio files in `assets/audio`.
 2. Open `src/assets.js` in a text editor.
-3. Replace its `music` array with your filenames in realm order. For example:
+3. Replace its `music` array with your four filenames in realm order, keeping the cavern track as the fifth entry. For example:
 
 ```javascript
 const music = [
   'assets/audio/my-meadow.mp3',
   'assets/audio/my-clouds.mp3',
   'assets/audio/my-desert.mp3',
-  'assets/audio/my-twilight.mp3'
+  'assets/audio/my-twilight.mp3',
+  'assets/audio/echo-grotto.mp3'
 ];
 ```
 
-Use tracks with similar loudness and clean loop points. Each track lasts 3 minutes 12 seconds and loops continuously at a steady tempo. Hosted playback uses decoded Web Audio buffers so the loop does not depend on restarting a media element. Only the current and upcoming realm remain decoded in memory, and their volumes crossfade during realm transitions. Pausing preserves the playback position; resuming continues from there. Direct-file play uses HTML audio with an explicit end-of-track restart fallback. Volume is adjustable in-game. Short, responsive jump/coin/impact effects are synthesized through Web Audio; they require no extra files.
+Use tracks with similar loudness and clean loop points. Each included realm track lasts 3 minutes 12 seconds and loops continuously at a steady tempo. Hosted playback uses decoded Web Audio buffers so the loop does not depend on restarting a media element. Only the current and upcoming realm remain decoded in memory, and their volumes crossfade during realm transitions. Pausing preserves the playback position; resuming continues from there. Direct-file play uses HTML audio with an explicit end-of-track restart fallback. Volume is adjustable in-game. Short, responsive jump/coin/impact effects are synthesized through Web Audio; they require no extra files.
 
 The four original instrumental arrangements use warm felt-style keys, harp, flute, celesta, sustained bass, and soft pads. Each 64-bar piece develops through an opening, theme, answer, interlude, variation, lift, reprise, and gentle return. Melody phrases leave space for gameplay; wrapped note and reverb tails join the end back to the beginning. It is not fetched or generated during play. `tools/render_music.py` reproduces the four loops if you have Python and numpy; it is an optional asset-authoring tool, not a play requirement.
 
@@ -130,6 +132,7 @@ Background paths are listed in `src/assets.js`. The panorama renderer handles ar
 | `styles.css` | Responsive visual design |
 | `src/assets.js` | Local asset manifest and resilient image loading |
 | `src/audio.js` | File-based soundtrack, crossfades, playback intensity |
+| `src/grotto.js` | Secret cavern layout, minerals, wildlife, and lighting |
 | `src/art.js` | Painted panoramas, sprite atlases, lighting, atmosphere, terrain |
 | `src/game.js` | Fixed-step physics, room streaming, story, enemies, powers, guardian, saves, UI |
 | `assets/art/*.png` | Original painted scenery and sprites |

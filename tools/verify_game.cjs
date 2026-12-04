@@ -49,9 +49,9 @@ const sandbox={
   navigator:{getGamepads:()=>[]},matchMedia:()=>({matches:false}),
   performance:{now:()=>0},requestAnimationFrame(){},setInterval(){},setTimeout(){}
 };
-sandbox.window.PetalAssets={images:{},failures:[],music:['meadow','clouds','desert','twilight'].map(n=>`assets/audio/${n}.wav`),ready:Promise.resolve()};
+sandbox.window.PetalAssets={images:{},failures:[],music:['meadow','clouds','desert','twilight'].map(n=>`assets/audio/${n}.wav`).concat('assets/audio/echo-grotto.mp3'),ready:Promise.resolve()};
 vm.createContext(sandbox);
-for(const file of ['audio.js','art.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),sandbox);
+for(const file of ['audio.js','art.js','grotto.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),sandbox);
 const source=fs.readFileSync(path.join(root,'src/game.js'),'utf8').replace(/\}\)\(\);\s*$/,
   'globalThis.test={game,input,World,start,update,render,collect,hitBlock,hurt,die,togglePause,saveStory,resumeStory,readSavedStory,makeKeeper,updateDeluxe,audio};})();');
 assert(source.includes('globalThis.test='),'Test export insertion failed');
@@ -112,5 +112,37 @@ for(let i=0;i<5;i++){
 assert(g.boss.defeated);g.player.x=39900;api.updateDeluxe(1/120,500);assert(g.state==='VICTORY');assert(!storage['petalbound-deluxe-story']);
 api.start('endless');assert(g.mode==='endless'&&g.lives===3);g.checkpoint=33600;g.nextCheckpoint=38400;g.player.x=38520;step();assert(g.season===1);
 for(const sound of ['jump','coin','stomp','bump','power','checkpoint','hurt','dash'])api.audio.fx(sound);assert(notes>15);
+// The shortcut can be completed in small form using only move and jump.
+reset();
+g.player.x=1290;keys.right=true;
+for(let i=0;i<160&&g.world!==g.cave;i++)step();
+assert(g.cave&&g.world===g.cave,'Fall through the first meadow bridge');
+const surfaceDistance=g.maxX;
+keys.right=false;step(90);
 api.render();
-console.log(`PASS: physics, platform reach, powers, 400 templates, 1,000-chunk streaming, saves, controls, audio envelopes, guardian and ending. Jump height ${height.toFixed(2)}.`);
+api.die();step(160);assert(g.world===g.cave&&g.lives===2&&g.player.x===100,'Underground retry');
+const jumps=[315,500,915,1260,2010,2202,2397,3030,3220,3454,3940,4120,4310];
+keys.right=true;
+for(let i=0,j=0;i<3000&&g.world===g.cave;i++){
+  if(j<jumps.length&&g.player.x>=jumps[j]&&g.player.grounded){
+    keys.jump=true;keys.buffer=.13;j++;
+  }
+  step();
+  if(g.deathTimer>0)throw new Error('Grotto route failed near '+Math.floor(g.player.x));
+}
+assert.equal(g.world,g.surface,'Climbed into the sunshaft');
+assert.equal(g.cave.chimes,3,'All three crystals reachable with a basic jump');
+assert(g.relics.has(0),'The bypassed surface petal is recoverable underground');
+assert(surfaceDistance<1550&&g.maxX===4670&&g.checkpoint===0,'Return before the garden');
+step(150);assert(g.checkpoint===4800&&api.readSavedStory().relics.includes(0),'Garden saves shortcut loot');
+api.resumeStory();assert.equal(g.cave,null);assert.equal(g.world,g.surface);
+reset();g.player.x=1300;keys.right=true;keys.jump=true;keys.buffer=.13;
+for(let i=0;i<125;i++)step();
+assert(g.player.x>1500&&g.world===g.surface,'Jump across the meadow without visiting');
+g.player.x=1430;g.player.y=600;g.player.vy=150;step();
+assert(g.world===g.cave&&g.cave.chimes===0);
+g.player.x=4555;g.player.y=325-g.player.h;step();
+assert(g.world===g.surface&&!g.relics.has(0),'Sunshaft is open without the crystals');
+api.start('endless');g.player.x=1440;g.player.y=610;step();assert.equal(g.cave,null);
+api.render();
+console.log(`PASS: physics, platform reach, powers, 400 templates, 1,000-chunk streaming, saves, controls, audio envelopes, guardian, ending, Echo Grotto traversal, rewards and return. Jump height ${height.toFixed(2)}.`);

@@ -955,3 +955,25 @@ h1 .flower {
     bottom:max(10px,calc(env(safe-area-inset-bottom) - 4px));
   }
 }
+
+.biome-hud { transition:opacity .45s; }
+.biome-hud.quiet { opacity:0; }
+.garden-card { width:min(640px,90vw); max-height:90%; overflow:auto; }
+#gardenView { width:100%; height:auto; display:block; border-radius:12px; margin:12px 0; }
+#realmButtons:not([hidden]) { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:8px 0; }
+#gardenLeave { margin-top:8px; }
+@media(max-height:500px){.garden-card{padding:12px 20px}#gardenView{max-height:24vh;object-fit:cover}.garden-card h2{margin:0}}
+@media(prefers-reduced-motion:reduce){.biome-hud{transition:none}}
+
+.trail-clock{position:absolute;top:74px;left:16px;z-index:3;background:#283c40dc;color:#fff0c8;padding:5px 10px;border-radius:12px;font:600 13px system-ui;pointer-events:none}
+#foxTrail{margin-bottom:8px}
+@media (orientation:landscape) and (max-height:560px){
+  #garden .garden-card{display:grid;grid-template-columns:minmax(140px,.95fr) minmax(220px,1.05fr);align-items:center;gap:6px 15px;width:min(94vw,730px);max-height:92%;padding:13px 18px;box-sizing:border-box}
+  #garden h2{grid-column:1;grid-row:1;font-size:clamp(20px,4.8vh,27px);margin:0}
+  #gardenView{grid-column:1;grid-row:2 / span 2;width:100%;max-height:none;object-fit:contain;margin:0}
+  #gardenCount{grid-column:1;grid-row:4;line-height:1.2;margin:1px 0}
+  #foxTrail,#realmButtons,#gardenLeave{grid-column:2;margin:0}
+  #realmButtons:not([hidden]){grid-row:2 / span 2}
+  #gardenLeave{grid-row:4}
+  #garden button{padding:7px 9px;min-height:30px}
+}

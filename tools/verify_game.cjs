@@ -51,7 +51,7 @@ const sandbox={
 };
 sandbox.window.PetalAssets={images:{},failures:[],music:['meadow','clouds','desert','twilight'].map(n=>`assets/audio/${n}.wav`).concat('assets/audio/echo-grotto.mp3'),ready:Promise.resolve()};
 vm.createContext(sandbox);
-for(const file of ['audio.js','art.js','grotto.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),sandbox);
+for(const file of ['audio.js','art.js','grotto.js','campaign.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),sandbox);
 const source=fs.readFileSync(path.join(root,'src/game.js'),'utf8').replace(/\}\)\(\);\s*$/,
   'globalThis.test={game,input,World,start,update,render,collect,hitBlock,hurt,die,togglePause,saveStory,resumeStory,readSavedStory,makeKeeper,updateDeluxe,audio};})();');
 assert(source.includes('globalThis.test='),'Test export insertion failed');
@@ -161,4 +161,36 @@ g.player.x=6475;g.player.y=325-g.player.h;step();
 assert(g.world===g.surface&&!g.relics.has(0),'Sunshaft is open without the crystals');
 api.start('endless');g.player.x=1440;g.player.y=610;step();assert.equal(g.cave,null);
 api.render();
-console.log(`PASS: physics, platform reach, powers, 400 templates, 1,000-chunk streaming, saves, controls, audio envelopes, guardian, ending, Echo Grotto traversal, rewards and return. Jump height ${height.toFixed(2)}.`);
+// Start a new campaign with the normal input flags; follow the low routes,
+// switching to the observatory balconies when the rising sand reaches them.
+reset();
+g.player.x=623;keys.dashPress=true;keys.right=true;step(12);
+assert(g.world.pickups.some(item=>item.type==='bud'&&item.bloomTime>0));
+assert.equal(g.player.dashCooldown,0,'A bloom readies the next dash immediately');
+for(let i=0;i<62;i++){if(g.player.dashCooldown===0)keys.dashPress=true;step();}
+assert.equal(g.world.pickups.filter(v=>v.type==='bud'&&v.bloomTime>0).length,3,'Opening three-bud chain works with tapped dash');
+reset();
+let elapsed=0, rooms=0, cracked=false;
+while(rooms<4 && elapsed++<40000){
+  const p=g.player,local=p.x-rooms*9600;
+  keys.right=true;keys.jump=true;
+  if(p.grounded)keys.buffer=.13;
+  else if(rooms>0&&p.airJump&&p.vy>25)keys.buffer=.13;
+  if(rooms===2&&local>3630&&!g.roofOpen)keys.right=false;
+  if(rooms===2&&g.roofOpen)cracked=true;
+  step();
+  if(g.state==='GAMEOVER')throw Error('Campaign route failed in realm '+rooms+' at '+local);
+  if(g.state==='GARDEN'){
+    api.render();assert.equal(g.checkpoint,(rooms+1)*9600);
+    element('gardenLeave').onclick();rooms++;
+  }
+}
+assert.equal(rooms,4,'All four authored routes lead to their garden gates');
+assert(cracked,'The observatory roof opened during the traversal');
+const checkpointBeforeReplay=storage['petalbound-deluxe-story'];
+element('visitGarden').onclick();element('replay1').onclick();
+assert.equal(g.player.x,9715);assert(g.replay);
+api.collect({x:g.player.x,y:400,type:'relic',id:4});api.saveStory();
+assert.equal(storage['petalbound-deluxe-story'],checkpointBeforeReplay,'Replay preserves the active journey');
+assert(JSON.parse(storage['petalbound-garden']).petals.includes(4));
+console.log(`PASS: physics, platform reach, powers, 400 templates, 1,000-chunk streaming, saves, controls, audio envelopes, guardian, ending, grotto, three-bud chain, four chapter crossings, observatory escape, garden and replay save isolation. Jump height ${height.toFixed(2)}.`);

@@ -61,7 +61,7 @@ Google Apps Script is not required. This edition uses a normal asset folder, whi
 | Jump | Space, W, or up arrow | JUMP | Bottom face button / A |
 | Higher jump | Hold jump | Hold JUMP | Hold A |
 | Sprint | Hold Shift | Hold DASH | Hold X or right shoulder |
-| Petal dash | Tap Shift once unlocked or powered | Tap DASH | Tap X or right shoulder |
+| Petal dash | Tap Shift (always available in Story) | Tap DASH | Tap X or right shoulder |
 | Double jump | Press jump again while airborne once unlocked | Press JUMP again | Press A again |
 | Glide | Hold jump while falling once unlocked | Hold JUMP | Hold A |
 | Pause | P or Escape | Pause icon | Menu/Start |
@@ -75,7 +75,7 @@ The field-guide **?** button explains the mechanics. The sliders button opens mu
 
 - **Meadow of Dawn:** learn the terrain and find the first three memory petals.
 - **Echo Grotto:** the first meadow bridge hides a route through seven underground chambers. Falling crystals shed dust before they break loose. Ride a blue updraft, then board the lantern-lit ore cart and jump the broken signals. Three singing crystals can reveal the memory petal from the bypassed meadow. The sunshaft leads back to the first garden.
-- **First checkpoint garden, around 600 m:** permanent petal dash unlocks. Dash through any critter, including spiky hedgehogs.
+- **Petal dash:** available from the start in Story. Pink buds bloom on contact during a dash, lift the spirit and immediately recharge it. Endless unlocks permanent dash at the first checkpoint. Dash through any critter, including spiky hedgehogs.
 - **Cotton Candy Clouds:** double jump unlocks. Bounce clouds and drifting leaf platforms reward controlled jumps.
 - **Sherbet Desert:** leaf glide unlocks. Hold jump while falling; keep moving on sinking sandbars.
 - **Twilight Glow Forest:** gather the final petals and reach the last checkpoint garden.
@@ -86,7 +86,7 @@ The field-guide **?** button explains the mechanics. The sliders button opens mu
 - **Pastel gems:** 500 points each.
 - **Memory petals:** twelve optional secrets, worth 1,000 points each plus an ending bonus.
 
-The campaign combines eight room templates in different chapter sequences with realm-specific terrain and enemy combinations. Endless mode chooses new sequences from a seeded generator and gradually increases enemy difficulty. Chunks stream ahead and retire behind checkpoint gardens to keep memory bounded.
+Story follows four authored routes: take the fox’s root trail or the canopy, cross a storm on diving moths, climb through a sand-filled observatory, and follow reflected stepping stones across a dark lake. Between realms, collected petals grow into a memory garden. Completing the story unlocks realm replay there. Replays restore missing plants without replacing an active story checkpoint. Find the fox kit behind the meadow waterfall, or complete the story, to open a three-minute blossom chase through both hollow-tree routes from the garden. Endless mode chooses new sequences from a seeded generator and gradually increases enemy difficulty. Chunks stream ahead and retire behind checkpoint gardens to keep memory bounded.
 
 Story gardens save progress across visits on the same browser and address. **Continue story** appears on the title screen when a save exists. Resuming returns to the last garden with at least three lives. Collected memory petals, unlocked abilities, score, and journey time are preserved. Ordinary stardust can reappear after a reload. The story's temporary encounter state is restarted when resuming at the final garden.
 

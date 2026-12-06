@@ -231,8 +231,9 @@
       syncInput();
     }
     if(e.repeat)return;
+    if(e.code==='Enter'&&e.target?.tagName==='BUTTON')return;
     if(e.code==='Enter'&&game.state==='MENU'&&$('help').hidden&&$('settings').hidden)start();
-    if(e.code==='KeyR'&&$('help').hidden&&$('settings').hidden&&game.state!=='MENU')start();
+    if(e.code==='KeyR'&&game.state!=='GARDEN'&&$('help').hidden&&$('settings').hidden&&game.state!=='MENU')start();
     if((e.code==='KeyP'||e.code==='Escape')&&$('help').hidden&&$('settings').hidden)togglePause();
     if(e.code==='Escape'&&!$('help').hidden)closeHelp();
     if(e.code==='Escape'&&!$('settings').hidden)closeSettings();
@@ -318,107 +319,114 @@
           x:x+a,y:y-(type==='flutter'?26:27),baseX:x+a,baseY:y-27,w:type==='flutter'?32:31,h:27,type,vx:(random()<.5?-1:1)*(29+difficulty*5),left:x+a-60,right:x+a+65,t:random()*TAU,dead:false,squish:0
         });
       };
-      const script=[[0,1,2,4,3,0,5,6,7,8],[0,6,2,7,5,0,8,3,1,6],[0,7,5,3,8,0,1,6,2,4],[0,8,6,4,2,0,7,5,3,8]][biome];
-      const pattern=checkpoint?0:game.mode==='story'?script[index%10]:1+Math.floor(random()*8);
-      if(pattern===0) {
-        ground(0,CHUNK);
-        platform(430,464,130,biome===1?'bounce':'platform');
-        for(let i=0;
-        i<5;
-        i++)coin(440+i*26,420-Math.sin(i/4*Math.PI)*30);
-        block(245,429,'prize',index===0?'lotus':index%10===0?'star':'lotus');
-        block(289,429,'brick');
-        if(index>0) {
-          block(333,429,'prize','star');
-          enemy(760);
+      if(game.mode==='story'&&index>=2&&index<40){
+        window.PetalCampaign.layout(c,index,ground,platform,coin,block,enemy,game.relics);
+      }else{
+        const pattern=checkpoint?0:game.mode==='story'?1:1+Math.floor(random()*8);
+        if(pattern===0) {
+          ground(0,CHUNK);
+          platform(430,464,130,biome===1?'bounce':'platform');
+          for(let i=0;
+          i<5;
+          i++)coin(440+i*26,420-Math.sin(i/4*Math.PI)*30);
+          block(245,429,'prize',index===0?'lotus':index%10===0?'star':'lotus');
+          block(289,429,'brick');
+          if(index>0) {
+            block(333,429,'prize','star');
+            enemy(760);
+          }
         }
-      }
-      if(pattern===1) {
-        ground(0,430);
-        ground(540,420);
-        platform(400,490,170,biome===1?'bounce':biome===2?'sand':'platform');
-        for(let i=0;
-        i<7;
-        i++)coin(350+i*42,430-Math.sin(i/6*Math.PI)*60);
-        block(220,429,'prize',index%3===0?'lotus':'coin');
-        enemy(740,random()<.35?'spike':'blob');
-      }
-      if(pattern===2) {
-        ground(0,CHUNK);
-        platform(210,474,120,biome===1?'bounce':'platform');
-        platform(380,378,120);
-        platform(560,452,130,biome===2?'sand':'platform');
-        coin(422,330,'gem');
-        for(let i=0;
-        i<4;
-        i++)coin(575+i*28,415);
-        block(720,427,'prize','star');
-        enemy(480);
-        enemy(800,biome===3?'flutter':'blob',biome===3?455:GROUND);
-      }
-      if(pattern===3) {
-        ground(0,350);
-        ground(455,245);
-        ground(800,160);
-        platform(323,489,150,biome===1?'bounce':'platform');
-        platform(676,490,150,biome===2?'sand':'platform');
-        for(let i=0;
-        i<4;
-        i++) {
-          coin(330+i*33,449-Math.sin(i/3*Math.PI)*25);
-          coin(686+i*33,449-Math.sin(i/3*Math.PI)*25);
+        if(pattern===1) {
+          ground(0,430);
+          ground(540,420);
+          platform(400,490,170,biome===1?'bounce':biome===2?'sand':'platform');
+          for(let i=0;
+          i<7;
+          i++)coin(350+i*42,430-Math.sin(i/6*Math.PI)*60);
+          block(220,429,'prize',index%3===0?'lotus':'coin');
+          enemy(740,random()<.35?'spike':'blob');
         }
-        block(550,425,'prize','lotus');
-        coin(597,370,'gem');
-      }
-      if(pattern===4) {
-        ground(0,CHUNK);
-        for(let i=0;
-        i<4;
-        i++) {
-          block(330+i*44,430,i===1?'prize':'brick',i===1?(index%2?'lotus':'star'):'coin');
-          coin(342+i*44,383);
+        if(pattern===2) {
+          ground(0,CHUNK);
+          platform(210,474,120,biome===1?'bounce':'platform');
+          platform(380,378,120);
+          platform(560,452,130,biome===2?'sand':'platform');
+          coin(422,330,'gem');
+          for(let i=0;
+          i<4;
+          i++)coin(575+i*28,415);
+          block(720,427,'prize','star');
+          enemy(480);
+          enemy(800,biome===3?'flutter':'blob',biome===3?455:GROUND);
         }
-        enemy(610,'blob');
-        enemy(790,random()<.5?'spike':'blob');
-        platform(680,460,110,biome===1?'bounce':'platform');
-      }
-      if(pattern===5) {
-        ground(0,440);
-        ground(550,410);
-        platform(275,474,120);
-        platform(445,392,120,biome===1?'bounce':'platform');
-        platform(620,472,120,biome===2?'sand':'platform');
-        for(let i=0;
-        i<3;
-        i++)coin(460+i*31,350);
-        coin(662,430,'gem');
-        enemy(780);
-        if(index>3)enemy(490,'flutter',330);
-        block(160,428,'prize','lotus');
-      }
+        if(pattern===3) {
+          ground(0,350);
+          ground(455,245);
+          ground(800,160);
+          platform(323,489,150,biome===1?'bounce':'platform');
+          platform(676,490,150,biome===2?'sand':'platform');
+          for(let i=0;
+          i<4;
+          i++) {
+            coin(330+i*33,449-Math.sin(i/3*Math.PI)*25);
+            coin(686+i*33,449-Math.sin(i/3*Math.PI)*25);
+          }
+          block(550,425,'prize','lotus');
+          coin(597,370,'gem');
+        }
+        if(pattern===4) {
+          ground(0,CHUNK);
+          for(let i=0;
+          i<4;
+          i++) {
+            block(330+i*44,430,i===1?'prize':'brick',i===1?(index%2?'lotus':'star'):'coin');
+            coin(342+i*44,383);
+          }
+          enemy(610,'blob');
+          enemy(790,random()<.5?'spike':'blob');
+          platform(680,460,110,biome===1?'bounce':'platform');
+        }
+        if(pattern===5) {
+          ground(0,440);
+          ground(550,410);
+          platform(275,474,120);
+          platform(445,392,120,biome===1?'bounce':'platform');
+          platform(620,472,120,biome===2?'sand':'platform');
+          for(let i=0;
+          i<3;
+          i++)coin(460+i*31,350);
+          coin(662,430,'gem');
+          enemy(780);
+          if(index>3)enemy(490,'flutter',330);
+          block(160,428,'prize','lotus');
+        }
 
-      if(pattern===6){
-        ground(0,CHUNK);platform(180,474,130);platform(375,389,130,'drift');platform(615,465,145);
-        for(let i=0;i<5;i++)coin(390+i*26,345);coin(672,420,'gem');
-        block(780,426,'prize','star');enemy(470,'flutter',460);
+        if(pattern===6){
+          ground(0,CHUNK);platform(180,474,130);platform(375,389,130,'drift');platform(615,465,145);
+          for(let i=0;i<5;i++)coin(390+i*26,345);coin(672,420,'gem');
+          block(780,426,'prize','star');enemy(470,'flutter',460);
+        }
+        if(pattern===7){
+          ground(0,370);ground(480,480);platform(320,489,200,biome===1?'bounce':'platform');
+          platform(600,473,110);platform(780,386,120);coin(827,335,'gem');
+          for(let i=0;i<6;i++)coin(330+i*35,430-Math.sin(i/5*Math.PI)*35);
+          enemy(675,'spike');block(180,428,'prize','lotus');
+        }
+        if(pattern===8){
+          ground(0,CHUNK);platform(205,472,135);platform(395,375,140);platform(620,464,130,'drift');
+          for(let i=0;i<4;i++){coin(410+i*30,330);block(390+i*44,463,i===2?'prize':'brick',i===2?'star':'coin');}
+          enemy(760,'blob');enemy(840,'spike');coin(680,416,'gem');
+        }
+        const relicSlot=[2,5,8].indexOf(index%10);
+        if(relicSlot>=0){
+          const id=Math.floor(index/10)*3+relicSlot;
+          platform(755,470,145);
+          c.pickups.push({x:x+815,y:416,baseY:416,w:24,h:28,type:'relic',phase:random()*TAU,id,dead:game.relics.has(id)});
+        }
+        if(difficulty>0&&!checkpoint&&pattern!==3&&(game.mode!=='story'||index<40))enemy(155,difficulty>2&&random()<.5?'spike':'blob');
       }
-      if(pattern===7){
-        ground(0,370);ground(480,480);platform(320,489,200,biome===1?'bounce':'platform');
-        platform(600,473,110);platform(780,386,120);coin(827,335,'gem');
-        for(let i=0;i<6;i++)coin(330+i*35,430-Math.sin(i/5*Math.PI)*35);
-        enemy(675,'spike');block(180,428,'prize','lotus');
-      }
-      if(pattern===8){
-        ground(0,CHUNK);platform(205,472,135);platform(395,375,140);platform(620,464,130,'drift');
-        for(let i=0;i<4;i++){coin(410+i*30,330);block(390+i*44,463,i===2?'prize':'brick',i===2?'star':'coin');}
-        enemy(760,'blob');enemy(840,'spike');coin(680,416,'gem');
-      }
-      const relicSlot=[2,5,8].indexOf(index%10);
-      if(relicSlot>=0){
-        const id=Math.floor(index/10)*3+relicSlot;
-        platform(755,470,145);
-        c.pickups.push({x:x+815,y:416,baseY:416,w:24,h:28,type:'relic',phase:random()*TAU,id,dead:game.relics.has(id)});
+      if(game.mode==='story'&&index===0){
+        for(const [a,y] of [[650,525],[760,478],[872,431]])coin(a,y,'bud');
       }
       if(game.mode==='story'&&index>=40){
         c.ground=[{x,y:GROUND,w:CHUNK,h:300,type:'ground'}];
@@ -429,7 +437,6 @@
       if(biome===1&&!checkpoint) {
         for(const p of c.platforms)if(p.type==='platform')p.type='rainbow';
       }
-      if(difficulty>0&&!checkpoint&&pattern!==3&&(game.mode!=='story'||index<40))enemy(155,difficulty>2&&random()<.5?'spike':'blob');
       // Scenery sits only on solid ground so it doubles as a readable edge cue.
       for(const g of c.ground) {
         for(let a=g.x+22;
@@ -459,7 +466,8 @@
       i<=n+3;
       i++)this.generate(i);
       let changed=false;
-      const oldest=Math.floor(checkpoint/CHUNK)-1;
+      const gardenChunk=Math.floor(checkpoint/CHUNK);
+      const oldest=(game.mode==='story'?Math.min(gardenChunk,n):gardenChunk)-1;
       for(const k of this.chunks.keys())if(k<oldest||k>n+6) {
         this.chunks.delete(k);
         changed=true;
@@ -518,7 +526,7 @@
         if(direction)this.vx=clamp(this.vx+direction*accel*dt,-speed,speed);
         else this.vx*=Math.exp(-(wasGround?13:2.2)*dt);
       }else this.vx=this.facing*610;
-      if(input.dashPress&&(this.big||this.flight>0||game.maxX>=CHECKPOINT)&&this.dashCooldown<=0) {
+      if(input.dashPress&&(game.mode==='story'||this.big||this.flight>0||game.maxX>=CHECKPOINT)&&this.dashCooldown<=0) {
         this.dash=.19;
         this.dashCooldown=.8;
         this.vy=Math.min(this.vy,0);
@@ -539,8 +547,9 @@
       }
       let gravity=this.vy<0?(input.jump?1530:3300):1900;
       if((this.flight>0||game.maxX>=BIOME*2)&&input.jump&&this.vy>0)gravity=200;
+      if(this.dash>0&&this.vy<0&&game.mode==='story')gravity*=.45;
       this.vy=Math.min(this.vy+gravity*dt,(this.flight>0||game.maxX>=BIOME*2)&&input.jump?95:780);
-      if(this.dash>0)this.vy*=.9;
+      if(this.dash>0&&!(game.mode==='story'&&this.vy<0))this.vy*=.9;
       // Blocks are full solids. Platforms and terrain have one-way top surfaces.
       this.x=Math.max(0,this.x+this.vx*dt);
       const solids=game.world.solids();
@@ -600,7 +609,7 @@
       }
       for(const e of game.world.enemies) {
         if(e.dead||!overlap(this,e))continue;
-        if(this.dash>0&&(this.big||this.flight>0||game.maxX>=CHECKPOINT)) {
+        if(this.dash>0&&(game.mode==='story'||this.big||this.flight>0||game.maxX>=CHECKPOINT)) {
           defeat(e);
           continue;
         }
@@ -623,7 +632,19 @@
     audio.muted=localStorage.getItem('petalbound-muted')==='true';
   }catch {
   }
+  const garden={petals:new Set(),friend:false,complete:false,next:null};
+  try{
+    const record=JSON.parse(localStorage.getItem('petalbound-garden')||'{}')||{};
+    garden.petals=new Set((Array.isArray(record.petals)?record.petals:[]).filter(id=>Number.isInteger(id)&&id>=0&&id<12));
+    garden.friend=record.friend===true;
+    garden.complete=localStorage.getItem('petalbound-deluxe-complete')==='true';
+  }catch{}
+  function storeGarden(){
+    try{localStorage.setItem('petalbound-garden',JSON.stringify({petals:[...garden.petals],friend:garden.friend}));}catch{}
+  }
+  game.gardenFriend=garden.friend;
   let savedStory=readSavedStory();
+  if(savedStory)for(const id of savedStory.relics)garden.petals.add(id);
   reduced=game.settings.reducedMotion;
   soundtrack.volume=game.settings.music;
   const art=new window.PetalArt(ctx,window.PetalAssets,{game,ellipse,rounded,star,cloud,hash,mod,clamp,smooth,mixColor,viewWidth:()=>viewW});
@@ -673,9 +694,10 @@
   function setState(state) {
     game.state=state;
     $('frame').dataset.state=state;
-    for(const [id,s]of[['menu','MENU'],['pause','PAUSED'],['gameover','GAMEOVER'],['victory','VICTORY']])$(id).hidden=state!==s;
+    for(const [id,s]of[['menu','MENU'],['pause','PAUSED'],['gameover','GAMEOVER'],['victory','VICTORY'],['garden','GARDEN']])$(id).hidden=state!==s;
     const active=state==='PLAYING'||state==='PAUSED';
     $('hud').hidden=!active;
+    $('trailClock').hidden=!game.trail||!active;
     $('biomeHud').hidden=!active;
     $('pauseButton').hidden=!active;
     $('logo').hidden=state!=='MENU';
@@ -686,15 +708,19 @@
     $('bossHud').hidden=state!=='PLAYING'||!game.boss?.active;
     clearInput();
   }
-  function start(mode=game.mode||'story'){
-    if(typeof mode!=='string')mode=game.mode||'story';
+  function start(mode=game.mode||'story',replay=false){
+    if(typeof mode!=='string'){
+      if(game.replay&&game.mode==='story'){openGarden(-1);return;}
+      mode=game.mode||'story';
+    }
     audio.unlock();saveBest();
+    game.trail=null;game.replay=replay===true;game.retry=0;game.sandClock=0;game.roofOpen=false;game.hudUntil=game.time+5;
     game.mode=mode;game.seed=mode==='story'?0x50455441:hash(Date.now());
     game.cave=null;game.passageFade=0;game.relics=new Set();game.surface=game.world=new World(game.seed);game.player=new Player();
     Object.assign(game,{camera:0,camY:0,maxX:110,score:0,coins:0,lives:3,checkpoint:0,nextCheckpoint:CHECKPOINT,season:0,particles:[],popups:[],ghosts:[],pulses:[],deathTimer:0,shake:0,flash:0,lastBiome:0,playtime:0,runStartBest:game.best,hitstop:0,companion:{x:90,y:480},boss:makeKeeper()});
     game.world.stream(0,0);$('help').hidden=true;$('settings').hidden=true;setState('PLAYING');
-    if(mode==='story'){savedStory=null;try{localStorage.removeItem('petalbound-deluxe-story');}catch{}refreshContinue();}
-    toast(mode==='story'?'I · Beneath the morning boughs':'An endless little wonder',mode==='story'?'Three memory petals hide in each realm. Follow the light.':'New patterns. New skies. See how far you bloom.',5);
+    if(mode==='story'&&!game.replay){savedStory=null;try{localStorage.removeItem('petalbound-deluxe-story');}catch{}refreshContinue();}
+    toast(mode==='story'?'I · Beneath the morning boughs':'An endless little wonder',mode==='story'?'Tap DASH or Shift through pink buds. Each bloom readies your next dash.':'New patterns. New skies. See how far you bloom.',5);
     canvas.focus({preventScroll:true});
   }
 
@@ -707,6 +733,17 @@
   }
   function collect(c) {
     if(c.dead)return;
+    if(c.type==='bud'){
+      const p=game.player;
+      if(p.dash<=0||c.bloomTime>0)return;
+      c.bloomTime=1.2;p.dashCooldown=0;p.dash=.16;p.vy=-360;
+      burst(c.x+10,c.y+10,'#ffe3a5',14,105);audio.fx('coin');return;
+    }
+    if(c.type==='friend'){
+      if(garden.friend)return;
+      c.dead=true;garden.friend=true;game.gardenFriend=true;storeGarden();
+      toast('A little fox follows you home.','Look for its curled tail in the garden.',3);return;
+    }
     if(c.type==='chime'){
       c.dead=true;
       const room=game.cave, count=++room.chimes;
@@ -722,7 +759,9 @@
       return;
     }
     if(c.type==='relic'){
+      if(game.trail)return;
       c.dead=true;if(game.relics.has(c.id))return;game.relics.add(c.id);game.score+=1000;
+      if(game.mode==='story'){garden.petals.add(c.id);storeGarden();}
       if(c.id===0&&game.mode==='story'){
         for(const room of [game.surface,game.cave]){
           const twin=room?.pickups.find(item=>item.type==='relic'&&item.id===0);
@@ -826,6 +865,7 @@
     saveBest();
   }
   function finishDeath() {
+    if(game.trail&&game.lives<=0){endTrail();return;}
     if(game.lives<=0) {
       saveBest();
       $('resultDistance').textContent=Math.floor((game.maxX-110)/METRE).toLocaleString()+' m';
@@ -837,7 +877,8 @@
     }else {
       const cave=game.world===game.cave;
       if(cave)game.cave.resetRide();
-      const x=cave?game.cave.respawn:game.checkpoint>0?game.checkpoint+115:110;
+      const x=game.trail?2010:cave?game.cave.respawn:Math.max(game.mode==='story'?game.retry||0:0,game.checkpoint>0?game.checkpoint+115:110);
+      if(!cave){game.sandClock=0;if(x<BIOME*2+3850)game.roofOpen=false;}
       game.player=new Player(x);
       game.camera=Math.max(0,x-viewW*.28);
       game.camY=0;
@@ -848,7 +889,7 @@
   }
   function changePassage(entering){
     if(entering&&!game.cave)game.cave=new grotto.Room();
-    game.world=entering?game.cave:game.surface;
+    game.hudUntil=game.time+4;game.world=entering?game.cave:game.surface;
     const p=game.player;
     p.x=entering?100:grotto.returnX;
     p.y=(entering?330:GROUND-24)-p.h;
@@ -881,6 +922,11 @@
       if(game.toastTimer<=0)$('toast').classList.remove('show');
     }
     if(game.state!=='PLAYING')return;
+    if(game.trail){
+      const trail=game.trail;
+      trail.remaining-=dt;
+      if(trail.remaining<=0){endTrail();return;}
+    }
     game.playtime+=dt;game.passageFade=Math.max(0,game.passageFade-dt);
     for(const ghost of game.ghosts)ghost.life-=dt;game.ghosts=game.ghosts.filter(g=>g.life>0);
     for(const pulse of game.pulses){pulse.life-=dt;pulse.r+=dt*170;}game.pulses=game.pulses.filter(p=>p.life>0);
@@ -899,6 +945,13 @@
     const inCave=game.world===game.cave;
     if(inCave)game.cave.ride(dt,p,input,()=>audio.tone(138,.064,'triangle',.065,0,69,750));
     p.update(dt);
+    if(game.trail){
+      const trail=game.trail,goal=trailGoals[trail.count%trailGoals.length];
+      p.x=clamp(p.x,1930,4515);
+      if(Math.abs(p.x+p.w/2-goal[0])<45&&Math.abs(p.y+p.h/2-goal[1])<54){
+        trail.count++;audio.fx('power');burst(goal[0],goal[1],'#ffdf98',18,130);
+      }
+    }
     if(game.mode==='story'&&game.deathTimer<=0){
       const center=p.x+p.w/2, feet=p.y+p.h;
       if(!inCave&&Math.abs(center-grotto.entrance)<82&&feet>GROUND+25&&p.vy>0){
@@ -919,6 +972,28 @@
         }
       }
     }
+    if(!inCave&&game.mode==='story'&&game.deathTimer<=0){
+      p.x=Math.max(Math.floor(game.checkpoint/BIOME)*BIOME,p.x);
+      const realm=Math.floor(p.x/BIOME),local=p.x-realm*BIOME;
+      if(realm<4){
+        const base=realm*BIOME;
+        if((realm===1||realm===3)&&local>=2880&&local<3000&&p.grounded)game.retry=Math.max(game.retry,base+2890);
+        if(local>875&&local<960)game.retry=Math.max(game.retry,base+820);
+        if(realm===2&&local>2760&&local<2860)game.retry=Math.max(game.retry,base+2730);
+        if(realm===2&&local>=2880&&local<3840&&!game.roofOpen){
+          if(game.sandClock===0)toast('The observatory is filling','Ride the sand. Break through the cracked roof.',3);
+          game.sandClock+=dt;
+          if(local>3450&&p.y<194){
+            game.roofOpen=true;burst(p.x,p.y,'#ffe1a8',32,180);audio.fx('power');
+          }else if(local>3800)p.x=base+3800;
+          if(game.sandClock>18&&!game.roofOpen)die();
+        }
+        if(local>=window.PetalCampaign.end&&game.deathTimer<=0){
+          if(game.replay&&realm<3){openGarden(-1);return;}
+          moveRealm(realm+1);openGarden(realm+1);return;
+        }
+      }
+    }
     updateDeluxe(dt,previousBottom);
     if(game.state!=='PLAYING')return;
     if(!inCave)game.maxX=Math.max(game.maxX,p.x);
@@ -932,7 +1007,7 @@
         platform.y=platform.baseY+platform.sink;
       }else platform.sink=Math.max(0,platform.sink-dt*2);
     }
-    for(const c of game.world.pickups)if(c.emerge)c.emerge=Math.max(0,c.emerge-dt);
+    for(const c of game.world.pickups){if(c.emerge)c.emerge=Math.max(0,c.emerge-dt);if(c.bloomTime>0)c.bloomTime-=dt;}
     for(const e of game.world.enemies) {
       e.squish=Math.max(0,e.squish-dt);
       if(e.dead||Math.abs(e.x-p.x)>viewW+CHUNK)continue;
@@ -958,14 +1033,15 @@
       else if(game.checkpoint%(BIOME*4)===0) {
         game.season++;
         toast('A whole world, beautifully wandered.','Season '+(game.season+1)+' begins · +1 life · +1,000 points',6);
-      }else toast(game.checkpoint===CHECKPOINT?'Petal dash awakened':'Checkpoint garden',game.checkpoint===CHECKPOINT?'Tap Shift or DASH to burst through danger':'Story saved · +1 life · +1,000 points',4);
+      }else toast(game.mode==='endless'&&game.checkpoint===CHECKPOINT?'Petal dash awakened':'Checkpoint garden','+1 life · +1,000 points',3);
     }
     const bn=Math.floor(visualX()/BIOME);
     if(bn!==game.lastBiome) {
+      game.hudUntil=game.time+4;
       game.lastBiome=bn;
       toast(['I · Beneath the morning boughs','II · Where the sky remembers','III · The sea beneath the sand','IV · The forest of a thousand lights'][bn%4],['Follow the light.','Double jump awakened · press jump again in the air','Leaf glide awakened · hold jump while falling','The Moonkeeper waits beyond the last garden.'][bn%4],5);audio.fx('checkpoint');
     }
-    game.camera=lerp(game.camera,Math.max(0,p.x-viewW*(viewW<850?.32:.32)),1-Math.exp(-dt*6));
+    game.camera=lerp(game.camera,Math.max(0,p.x-viewW*.32+clamp(p.vx*.19,-55,85)),1-Math.exp(-dt*6));
     game.camY=lerp(game.camY,clamp((p.y-385)*.17,-85,5),1-Math.exp(-dt*3));
     game.flash=Math.max(0,game.flash-dt);
   }
@@ -1084,6 +1160,7 @@
   function drawGround(g,theme,t){art.terrain(g,visualX(),t);}
 
   function drawPlatform(p,theme,t) {
+    if(game.mode==='story'&&window.PetalCampaign.platform(ctx,p,reduced?0:t,game))return;
     if(p.type!=='bounce'){drawLeafPlatform(p,t);return;}
     const x=p.x,y=p.y;
     if(p.type==='bounce') {
@@ -1183,8 +1260,10 @@
   }
   function drawPickup(c,t) {
     if(c.dead)return;
+    if(c.type==='bud'){window.PetalCampaign.bloom(ctx,c.x+10,c.y+10,reduced?0:t,c.bloomTime>0);return;}
+    if(c.type==='friend'){if(!garden.friend)window.PetalCampaign.fox(ctx,c.x+10,c.y+31,t,true);return;}
     if(c.type==='chime'){grotto.chime(ctx,c,reduced?0:t);return;}
-    if(c.type==='relic'){drawRelic(c,t);return;}
+    if(c.type==='relic'){if(!game.trail)drawRelic(c,t);return;}
     const y=c.y+Math.sin(t*2.8+c.phase)*4-(c.emerge?Math.sin(c.emerge/.55*Math.PI)*25:0);
     ctx.save();
     ctx.translate(c.x+c.w/2,y+c.h/2);
@@ -1450,6 +1529,9 @@
   }
   function render() {
     game.renderCount++;
+    if(game.state==='GARDEN'){
+      window.PetalCampaign.gardenScene($('gardenView').getContext('2d'),garden,reduced?0:game.time);return;
+    }
     ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
     const menu=game.state==='MENU',theme=themeAt(menu?1600:visualX()),t=game.time,cam=menu?game.time*9:game.camera;
     const inCave=!menu&&game.world===game.cave;
@@ -1462,6 +1544,8 @@
       ctx.save();
       const shake=reduced?0:game.shake*8;
       ctx.translate(-cam+(Math.random()-.5)*shake,-game.camY+(Math.random()-.5)*shake);
+      if(!inCave&&game.mode==='story'&&game.player.x<BIOME*4)
+        window.PetalCampaign.backdrop(ctx,cam,viewW,reduced?0:t,Math.floor(game.player.x/BIOME),game,art);
       for(const c of game.world.chunks.values()) {
         if(c.x>cam+viewW+150||c.x+CHUNK<cam-150)continue;
         for(const g of c.ground)if(inCave)grotto.terrain(ctx,g,false);else drawGround(g,theme,t);
@@ -1477,6 +1561,13 @@
       for(const b of game.world.blocks)if(b.x>cam-100&&b.x<cam+viewW+100)drawBlock(b,t);
       for(const c of game.world.pickups)if(c.x>cam-100&&c.x<cam+viewW+100)drawPickup(c,t);
       for(const e of game.world.enemies)if(e.x>cam-100&&e.x<cam+viewW+100)drawEnemy(e,t);
+      if(game.trail){
+        const goal=trailGoals[game.trail.count%trailGoals.length],x=clamp(goal[0],cam+38,cam+viewW-38);
+        const y=x===goal[0]?goal[1]:300;
+        window.PetalCampaign.bloom(ctx,x,y,reduced?0:t,true);
+        ctx.strokeStyle='#fff5b5';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,21,0,TAU);ctx.stroke();
+        if(x!==goal[0]){ctx.fillStyle='#fff4c2';ctx.font='bold 22px serif';ctx.fillText(x<goal[0]?'→':'←',x-9,y-29);}
+      }
       for(const ghost of game.ghosts)art.hero(ghost,t,false,ghost.life/.22*.23);
       art.keeper(game.boss,t);
       if(game.mode==='story')art.gate(BIOME*4+1510,t,game.boss?.defeated);
@@ -1528,6 +1619,10 @@
   }
   function updateHUD() {
     const p=game.player;
+    if(game.trail){
+      const sec=Math.ceil(game.trail.remaining);
+      $('trailClock').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' · '+game.trail.count+' blossoms';
+    }
     $('score').textContent=Math.floor(game.score).toString().padStart(5,'0');
     $('distance').textContent=Math.floor(Math.max(0,game.maxX-110)/METRE).toLocaleString()+' m';
     $('coins').textContent=game.coins;
@@ -1535,10 +1630,11 @@
     const n=Math.floor(visualX()/BIOME);
     const cave=game.world===game.cave;
     $('biomeName').textContent=cave?'Echo Grotto':THEMES[n%4].name;
-    const progress=cave?p.x/grotto.daylight.x:(game.maxX-n*BIOME)/BIOME;
+    $('biomeHud').classList.toggle('quiet',game.state==='PLAYING'&&game.time>(game.hudUntil||5));
+    const progress=cave?p.x/grotto.daylight.x:(game.maxX-n*BIOME)/(game.mode==='story'?window.PetalCampaign.end:BIOME);
     $('biomeProgress').style.width=(clamp(progress,0,1)*100)+'%';
     $('objective').textContent=cave?game.cave.chimes+' / 3 echoes · Find the sunshaft':game.mode==='story'?(game.boss?.defeated?'The gate is open · step into the light →':game.boss?.active?'Awaken the Moonkeeper':game.relics.size+' / 12 memory petals · Chapter '+(n+1)+' / 4'):'Endless wandering · Season '+(Math.floor(game.maxX/(BIOME*4))+1);
-    $('ability').textContent=p.flight>0?'✧ Starfall · '+Math.ceil(p.flight)+'s · hold jump to float':p.big?'✿ Blossom form · Shift to dash':game.maxX>=BIOME*2?'✧ Dash · double jump · glide':game.maxX>=BIOME?'✧ Dash · double jump':game.maxX>=CHECKPOINT?'✧ Petal dash awakened':'Little blossom';
+    $('ability').textContent=p.flight>0?'✧ Starfall · '+Math.ceil(p.flight)+'s · hold jump to float':p.big?'✿ Blossom form · Shift to dash':game.maxX>=BIOME*2?'✧ Dash · double jump · glide':game.maxX>=BIOME?'✧ Dash · double jump':game.maxX>=CHECKPOINT?'✧ Petal dash awakened':game.mode==='story'?'Petal dash · bloom through buds':'Little blossom';
   }
   function updateSound() {
     $('soundButton').setAttribute('aria-label',audio.muted?'Unmute audio':'Mute audio');
@@ -1633,16 +1729,19 @@
   }
   function refreshContinue(){
     $('continueStory').hidden=!savedStory;
+    $('visitGarden').hidden=!garden.complete&&!garden.petals.size&&!garden.friend;
     if(savedStory)$('continueStory').textContent='Continue · Chapter '+Math.min(4,Math.floor(savedStory.checkpoint/BIOME)+1)+' ↗';
   }
   function saveStory(){
-    if(game.mode!=='story'||game.checkpoint<=0||game.state==='MENU'||game.state==='VICTORY')return;
+    if(game.replay||game.mode!=='story'||game.checkpoint<=0||game.state==='MENU'||game.state==='VICTORY')return;
     savedStory={version:2,seed:game.seed,checkpoint:game.checkpoint,maxX:game.maxX,score:game.score,coins:game.coins,lives:Math.max(3,game.lives),playtime:game.playtime,relics:[...game.relics]};
     try{localStorage.setItem('petalbound-deluxe-story',JSON.stringify(savedStory));}catch{}
   }
   function resumeStory(){
     if(!savedStory){start('story');return;}
     audio.unlock();const s={...savedStory,relics:[...savedStory.relics]};
+    game.trail=null;game.retry=0;game.sandClock=0;game.roofOpen=false;game.replay=false;game.hudUntil=game.time+4;
+    for(const id of s.relics)garden.petals.add(id);storeGarden();
     game.mode='story';game.seed=s.seed;game.relics=new Set(s.relics);
     game.cave=null;game.passageFade=0;game.surface=game.world=new World(s.seed);game.player=new Player(s.checkpoint+115);
     Object.assign(game,{checkpoint:s.checkpoint,nextCheckpoint:s.checkpoint+CHECKPOINT,maxX:Math.max(s.checkpoint+115,s.maxX||0),score:Math.max(0,s.score||0),coins:Math.max(0,s.coins||0),lives:clamp(s.lives||3,3,5),playtime:Math.max(0,s.playtime||0),camera:Math.max(0,s.checkpoint+115-viewW*.32),camY:0,deathTimer:0,particles:[],popups:[],ghosts:[],pulses:[],hitstop:0,shake:0,runStartBest:game.best,boss:makeKeeper(),companion:{x:s.checkpoint+70,y:470},lastBiome:Math.floor(s.checkpoint/BIOME)});
@@ -1654,6 +1753,18 @@
   function updateDrifters(dt){
     const p=game.player;
     for(const leaf of game.world.platforms){
+      if(leaf.type==='moth'||leaf.type==='sandlift'){
+        const ox=leaf.x,oy=leaf.y;
+        if(leaf.type==='moth'){
+          leaf.phase=game.playtime*1.6+leaf.baseX*.007;
+          leaf.x=leaf.baseX+Math.sin(leaf.phase*.68)*(leaf.ferry?96:26);
+          leaf.y=leaf.baseY+Math.max(0,Math.sin(leaf.phase))**3*49;
+        }else leaf.y=leaf.baseY-Math.min(305,game.sandClock*19);
+        if(p.grounded&&Math.abs(p.y+p.h-oy)<3&&p.x+p.w>ox&&p.x<ox+leaf.w){
+          p.x+=leaf.x-ox;p.y+=leaf.y-oy;
+        }
+        continue;
+      }
       if(leaf.type!=='drift')continue;
       const old=leaf.x;leaf.x=leaf.baseX+Math.sin(game.playtime*.9+leaf.baseX)*44;
       if(p.grounded&&Math.abs(p.y+p.h-leaf.y)<3&&p.x+p.w>old&&p.x<old+leaf.w)p.x+=leaf.x-old;
@@ -1720,12 +1831,21 @@
     }else $('bossHud').hidden=true;
     if(b.defeated&&p.x>arena+1460&&game.deathTimer<=0)finishStory();
   }
+  function moveRealm(realm){
+    const x=realm*BIOME+115;
+    Object.assign(game,{checkpoint:realm*BIOME,nextCheckpoint:realm*BIOME+CHECKPOINT,retry:0,
+      sandClock:0,roofOpen:false,maxX:x,camera:Math.max(0,x-viewW*.32),camY:0,
+      player:new Player(x),companion:{x:x-36,y:500},particles:[],ghosts:[],pulses:[],popups:[],hudUntil:game.time+5});
+    game.world=game.surface;
+    game.world.stream(x,game.checkpoint);saveStory();
+  }
   function finishStory(){
     game.score+=game.relics.size*250;saveBest();
     $('victoryScore').textContent=game.score.toLocaleString();$('victoryRelics').textContent=game.relics.size+' / 12';
     const secs=Math.floor(game.playtime);$('victoryTime').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
+    if(game.replay){openGarden(-1);return;}
     setState('VICTORY');savedStory=null;try{localStorage.removeItem('petalbound-deluxe-story');localStorage.setItem('petalbound-deluxe-complete','true');}catch{}
-    refreshContinue();audio.fx('checkpoint');
+    garden.complete=true;storeGarden();refreshContinue();audio.fx('checkpoint');
   }
   function drawLeafPlatform(p,t){
     const c=ctx,x=p.x,y=p.y,night=Math.floor(visualX()/BIOME)%4===3,sand=p.type==='sand';
@@ -1800,11 +1920,46 @@
     pad.left=axes[0]<-.25||Boolean(buttons[14]?.pressed);pad.right=axes[0]>.25||Boolean(buttons[15]?.pressed);
     pad.jump=Boolean(buttons[0]?.pressed);pad.dash=Boolean(buttons[2]?.pressed||buttons[5]?.pressed);
     const menu=Boolean(buttons[9]?.pressed);
-    if(menu&&!padMenuDown){if(game.state==='MENU')start('story');else if(game.state==='GAMEOVER')start();else togglePause();}
+    if(menu&&!padMenuDown){if(game.state==='GARDEN')$('gardenLeave').onclick();else if(game.state==='MENU')start('story');else if(game.state==='GAMEOVER')start();else togglePause();}
     padMenuDown=menu;syncInput();
   }
+  const trailGoals=[[2215,523],[2400,296],[2640,246],[3095,228],[3490,422],[3850,530],
+    [4070,350],[4410,406],[3760,265],[3340,280],[3050,523],[2680,530],[2380,310],[2100,470]];
+  function endTrail(){
+    const count=game.trail.count;game.trail=null;
+    try{localStorage.setItem('petalbound-trail-best',Math.max(count,Number(localStorage.getItem('petalbound-trail-best'))||0));}catch{}
+    openGarden(-1);$('gardenCount').textContent='Fox trail · '+count+' blossoms collected';
+  }
+  $('foxTrail').onclick=()=>{
+    start('story',true);game.trail={remaining:180,count:0};game.player=new Player(2010);
+    game.camera=Math.max(0,2010-viewW*.32);game.maxX=2010;game.world.stream(2010,0);
+    setState('PLAYING');toast('Three minutes on the fox trail','Follow the gold blossoms through the roots and canopy.',3);
+  };
+  function openGarden(next){
+    game.trail=null;garden.next=next;setState('GARDEN');
+    $('foxTrail').hidden=next>=0||(!garden.friend&&!garden.complete);
+    try{const best=Number(localStorage.getItem('petalbound-trail-best'));if(best>0)$('foxTrail').textContent='Fox trail · 3 min · best '+best;}catch{}
+    $('gardenCount').textContent=garden.petals.size+' of 12 memory petals planted';
+    $('gardenLeave').textContent=next<0?'Title screen':next===4?'Meet the Moonkeeper →':'Enter '+THEMES[next].name+' →';
+    $('realmButtons').hidden=!garden.complete||next>=0;
+    for(let i=0;i<4;i++){
+      const count=[...garden.petals].filter(id=>Math.floor(id/3)===i).length;
+      $('replay'+i).textContent=THEMES[i].name+' · '+count+'/3';
+    }
+    $('gardenLeave').focus();
+  }
+  $('visitGarden').onclick=()=>openGarden(-1);
+  $('gardenLeave').onclick=()=>{
+    if(garden.next<0){setState('MENU');refreshContinue();return;}
+    game.hudUntil=game.time+5;setState('PLAYING');canvas.focus();
+  };
+  for(let i=0;i<4;i++)$('replay'+i).onclick=()=>{
+    start('story',true);game.relics=new Set(garden.petals);
+    game.world=game.surface=new World(game.seed);moveRealm(i);
+    toast(THEMES[i].name,'Find missing petals for your garden.',3);
+  };
   $('continueStory').onclick=resumeStory;$('endlessStart').onclick=()=>start('endless');
-  $('victoryEndless').onclick=()=>start('endless');$('victoryHome').onclick=()=>setState('MENU');
+  $('victoryEndless').onclick=()=>start('endless');$('victoryHome').onclick=()=>openGarden(-1);
   $('settingsButton').onclick=openSettings;$('closeSettings').onclick=closeSettings;
   for(const id of ['musicVolume','sfxVolume','quality','reducedMotion'])$(id).addEventListener('input',savePreferences);
   refreshContinue();

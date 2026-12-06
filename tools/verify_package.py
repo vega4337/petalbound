@@ -48,6 +48,10 @@ for file in (ROOT/'assets/audio').glob('*.wav'):
     assert abs(values[-1]-values[0]) < 2000, f'Loop discontinuity: {file.name}'
     print(f'Audio OK: {file.name}')
 
+tortoise = ROOT/'assets/art/orchard-tortoise.webp'
+with tortoise.open('rb') as image:
+    header = image.read(12)
+assert header[:4] == b'RIFF' and header[8:] == b'WEBP', 'Missing painted orchard tortoise'
 cavern = ROOT/'assets/audio/echo-grotto.mp3'
 assert cavern.is_file() and cavern.stat().st_size > 0, 'Missing cavern music'
 assert 'assets/audio/echo-grotto.mp3' in (ROOT/'src/assets.js').read_text()

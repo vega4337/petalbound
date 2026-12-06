@@ -103,6 +103,8 @@
           const comp=this.ctx.createDynamicsCompressor();
           comp.threshold.value=-18;
           this.master.connect(comp);
+          this.flute=this.ctx.createGain();this.flute.gain.value=game.settings.music;
+          this.flute.connect(comp);
           comp.connect(this.ctx.destination);
           this.next=this.ctx.currentTime+.12;
           this.timer=setInterval(()=>this.schedule(),70);
@@ -113,14 +115,14 @@
       }
       soundtrack.start(this.ctx);
     }
-    tone(freq,duration=.16,type='sine',gain=.15,at=0,endFreq=null,lowpass=null) {
+    tone(freq,duration=.16,type='sine',gain=.15,at=0,endFreq=null,lowpass=null,bus=this.master) {
       if(!this.ctx||this.muted)return;
       const t=at||this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain();
       o.type=type;
       o.frequency.setValueAtTime(freq,t);
       if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq),t+duration);
       g.gain.setValueAtTime(.0001,t);
-      g.gain.exponentialRampToValueAtTime(gain,t+.012);
+      g.gain.exponentialRampToValueAtTime(gain,t+(bus===this.flute ? .045 : .012));
       g.gain.exponentialRampToValueAtTime(.0001,t+duration);
       if(lowpass) {
         const filter=this.ctx.createBiquadFilter();
@@ -129,9 +131,29 @@
         o.connect(filter);
         filter.connect(g);
       }else o.connect(g);
-      g.connect(this.master);
+      g.connect(bus);
       o.start(t);
       o.stop(t+duration+.02);
+    }
+    bloom(){
+      if(game.playtime-(this.lastBloom??-10)>1.4)this.blooms=[];
+      this.blooms??=[];
+      const note=[392,493.88,587.33][this.blooms.length];
+      this.tone(note,.22,'sine',.12);this.blooms.push(note);this.lastBloom=game.playtime;
+      if(this.blooms.length===3){
+        this.answer=this.blooms.map((f,i)=>({f,at:game.playtime+.32+i*.19}));
+        this.blooms=[];
+      }
+    }
+    updatePhrase(){
+      while(this.answer?.length&&this.answer[0].at<=game.playtime){
+        const {f}=this.answer.shift();
+        if(this.flute){
+          this.flute.gain.value=game.settings.music;
+          this.tone(f,.37,'sine',.1,0,null,null,this.flute);
+          this.tone(f*2,.26,'sine',.018,0,null,null,this.flute);
+        }
+      }
     }
     fx(kind) {
       if(!this.ctx)return;
@@ -155,7 +177,7 @@
       const mx=game.state==='MENU'?Math.floor(game.time/24)*BIOME:visualX();
       const transition=game.state==='MENU'?smooth(clamp((game.time%24-20)/4,0,1)):smooth(clamp((mod(mx,BIOME)/BIOME-.83)/.17,0,1));
       const underground=game.state!=='MENU'&&game.world===game.cave;
-      const nearEntrance=game.mode==='story'&&game.state==='PLAYING'&&Math.abs(game.player.x-grotto.entrance)<500;
+      const nearEntrance=game.mode==='story'&&game.world===game.surface&&game.state==='PLAYING'&&Math.abs(game.player.x-grotto.entrance)<500;
       const blendCave=underground||this.caveMix>0||nearEntrance;
       // Wait for the local loop to be playable before fading the meadow away.
       const track=soundtrack.tracks[4];
@@ -196,7 +218,7 @@
       }
     }
   }
-  const grotto=window.PetalGrotto;
+  const grotto=window.PetalGrotto,orchard=window.PetalOrchard,courses=window.PetalCourses;
   const audio=new AudioEngine();
   const soundtrack=new window.PetalSoundtrack(window.PetalAssets.music);
   const input= {
@@ -233,7 +255,7 @@
     if(e.repeat)return;
     if(e.code==='Enter'&&e.target?.tagName==='BUTTON')return;
     if(e.code==='Enter'&&game.state==='MENU'&&$('help').hidden&&$('settings').hidden)start();
-    if(e.code==='KeyR'&&game.state!=='GARDEN'&&$('help').hidden&&$('settings').hidden&&game.state!=='MENU')start();
+    if(e.code==='KeyR'&&game.state!=='COURSE'&&game.state!=='GARDEN'&&$('help').hidden&&$('settings').hidden&&game.state!=='MENU')start();
     if((e.code==='KeyP'||e.code==='Escape')&&$('help').hidden&&$('settings').hidden)togglePause();
     if(e.code==='Escape'&&!$('help').hidden)closeHelp();
     if(e.code==='Escape'&&!$('settings').hidden)closeSettings();
@@ -337,7 +359,11 @@
           }
         }
         if(pattern===1) {
-          ground(0,430);
+          if(index===1&&game.mode==='story'){
+            ground(0,145);ground(245,185);platform(134,635,125);
+            platform(238,412,100);coin(260,364,'gem');
+            coin(126,448,'seedpod');c.pickups[c.pickups.length-1].h=122;
+          }else ground(0,430);
           ground(540,420);
           platform(400,490,170,biome===1?'bounce':biome===2?'sand':'platform');
           for(let i=0;
@@ -424,6 +450,12 @@
           c.pickups.push({x:x+815,y:416,baseY:416,w:24,h:28,type:'relic',phase:random()*TAU,id,dead:game.relics.has(id)});
         }
         if(difficulty>0&&!checkpoint&&pattern!==3&&(game.mode!=='story'||index<40))enemy(155,difficulty>2&&random()<.5?'spike':'blob');
+      }
+      if(game.mode==='story'&&index===1){
+        for(let j=0;j<6;j++){
+          platform(808,999,44,'wheel');c.platforms.at(-1).spoke=j;
+        }
+        platform(822,277,138,'wheelLedge');
       }
       if(game.mode==='story'&&index===0){
         for(const [a,y] of [[650,525],[760,478],[872,431]])coin(a,y,'bud');
@@ -526,8 +558,9 @@
         if(direction)this.vx=clamp(this.vx+direction*accel*dt,-speed,speed);
         else this.vx*=Math.exp(-(wasGround?13:2.2)*dt);
       }else this.vx=this.facing*610;
-      if(input.dashPress&&(game.mode==='story'||this.big||this.flight>0||game.maxX>=CHECKPOINT)&&this.dashCooldown<=0) {
+      if(input.dashPress&&(game.mode==='story'||game.mode==='course'||this.big||this.flight>0||game.maxX>=CHECKPOINT)&&this.dashCooldown<=0) {
         this.dash=.19;
+        this.dashToken=(this.dashToken||0)+1;this.path=[{x:this.x+this.w/2,y:this.y+this.h}];
         this.dashCooldown=.8;
         this.vy=Math.min(this.vy,0);
         audio.fx('dash');
@@ -552,7 +585,7 @@
       if(this.dash>0&&!(game.mode==='story'&&this.vy<0))this.vy*=.9;
       // Blocks are full solids. Platforms and terrain have one-way top surfaces.
       this.x=Math.max(0,this.x+this.vx*dt);
-      const solids=game.world.solids();
+      const solids=game.vines.length?game.world.solids().concat(...game.vines.map(v=>v.steps)):game.world.solids();
       for(const b of game.world.blocks) {
         if(b.dead||!overlap(this,b))continue;
         if(oldBottom>b.y+4&&oldY<b.y+b.h-4) {
@@ -568,7 +601,7 @@
         if(this.x+this.w<=s.x+1||this.x>=s.x+s.w-1)continue;
         if(this.vy>=0&&oldBottom<=s.y+5&&this.y+this.h>=s.y) {
           if(!landing||s.y<landing.y)landing=s;
-        }else if(s.w===44&&this.vy<0&&oldY>=s.y+s.h-3&&this.y<=s.y+s.h&&this.y+this.h>s.y) {
+        }else if((s.type==='brick'||s.type==='prize')&&this.vy<0&&oldY>=s.y+s.h-3&&this.y<=s.y+s.h&&this.y+this.h>s.y) {
           this.y=s.y+s.h;
           this.vy=75;
           hitBlock(s,this.big);
@@ -600,6 +633,13 @@
         this.trailTimer=.055;
         burst(this.x+this.w/2,this.y+this.h*.7,this.dash>0?'#FFD3B6':'#DED2F9',2,25);
       }
+      if(this.dash>0&&this.path){
+        const point={x:this.x+this.w/2,y:this.y+this.h};
+        if(Math.hypot(point.x-this.path.at(-1).x,point.y-this.path.at(-1).y)>=5){
+          this.path.push(point);
+          for(const vine of game.vines)if(vine.token===this.dashToken)vine.extend(point);
+        }
+      }
       for(const c of game.world.pickups) {
         if(c.dead)continue;
         const box= {
@@ -624,7 +664,7 @@
     }
   }
   const game= {
-    surface:null,cave:null,passageFade:0,state:'MENU',mode:'story',settings:readPreferences(),relics:new Set(),ghosts:[],pulses:[],hitstop:0,boss:null,companion:{x:100,y:500},world:null,player:null,seed:0,time:0,playtime:0,camera:0,camY:0,maxX:0,score:0,coins:0,lives:3,best:0,bestScore:0,runStartBest:0,checkpoint:0,nextCheckpoint:CHECKPOINT,season:0,particles:[],popups:[],deathTimer:0,shake:0,flash:0,lastBiome:0,toastTimer:0,newBest:false,renderCount:0
+    vines:[],orchard:null,race:null,foxX:1015,orchardCleared:false,atWheel:false,surface:null,cave:null,passageFade:0,state:'MENU',mode:'story',settings:readPreferences(),relics:new Set(),ghosts:[],pulses:[],hitstop:0,boss:null,companion:{x:100,y:500},world:null,player:null,seed:0,time:0,playtime:0,camera:0,camY:0,maxX:0,score:0,coins:0,lives:3,best:0,bestScore:0,runStartBest:0,checkpoint:0,nextCheckpoint:CHECKPOINT,season:0,particles:[],popups:[],deathTimer:0,shake:0,flash:0,lastBiome:0,toastTimer:0,newBest:false,renderCount:0
   };
   try {
     game.best=Number(localStorage.getItem('petalbound-best'))||0;
@@ -632,15 +672,15 @@
     audio.muted=localStorage.getItem('petalbound-muted')==='true';
   }catch {
   }
-  const garden={petals:new Set(),friend:false,complete:false,next:null};
+  const garden={petals:new Set(),river:false,friend:false,complete:false,next:null};
   try{
     const record=JSON.parse(localStorage.getItem('petalbound-garden')||'{}')||{};
     garden.petals=new Set((Array.isArray(record.petals)?record.petals:[]).filter(id=>Number.isInteger(id)&&id>=0&&id<12));
-    garden.friend=record.friend===true;
+    garden.friend=record.friend===true;garden.river=record.river===true;
     garden.complete=localStorage.getItem('petalbound-deluxe-complete')==='true';
   }catch{}
   function storeGarden(){
-    try{localStorage.setItem('petalbound-garden',JSON.stringify({petals:[...garden.petals],friend:garden.friend}));}catch{}
+    try{localStorage.setItem('petalbound-garden',JSON.stringify({petals:[...garden.petals],friend:garden.friend,river:garden.river}));}catch{}
   }
   game.gardenFriend=garden.friend;
   let savedStory=readSavedStory();
@@ -678,6 +718,7 @@
     $('announcer').textContent=title+'. '+subtitle;
   }
   function saveBest() {
+    if(game.mode==='course')return;
     const distance=Math.max(0,Math.floor((game.maxX-110)/METRE));
     game.newBest=distance>game.runStartBest;
     game.best=Math.max(game.best,distance);
@@ -693,11 +734,13 @@
   }
   function setState(state) {
     game.state=state;
-    $('frame').dataset.state=state;
-    for(const [id,s]of[['menu','MENU'],['pause','PAUSED'],['gameover','GAMEOVER'],['victory','VICTORY'],['garden','GARDEN']])$(id).hidden=state!==s;
+    $('frame').dataset.state=state;$('frame').dataset.mode=game.mode;
+    for(const [id,s]of[['menu','MENU'],['pause','PAUSED'],['gameover','GAMEOVER'],['victory','VICTORY'],['garden','GARDEN'],['coursePanel','COURSE']])$(id).hidden=state!==s;
     const active=state==='PLAYING'||state==='PAUSED';
     $('hud').hidden=!active;
-    $('trailClock').hidden=!game.trail||!active;
+    $('trailClock').hidden=(!game.trail&&!game.race)||!active;
+    $('raceExit').hidden=game.mode!=='course';
+    $('pauseRestart').textContent=game.mode==='course'?'Restart race':'New journey';
     $('biomeHud').hidden=!active;
     $('pauseButton').hidden=!active;
     $('logo').hidden=state!=='MENU';
@@ -710,10 +753,12 @@
   }
   function start(mode=game.mode||'story',replay=false){
     if(typeof mode!=='string'){
+      if(game.mode==='course'&&game.race){beginCourse(game.race.recipe,game.race.opponent);return;}
       if(game.replay&&game.mode==='story'){openGarden(-1);return;}
       mode=game.mode||'story';
     }
     audio.unlock();saveBest();
+    clearGrowth();game.orchard=null;game.orchardCleared=false;game.atWheel=false;game.race=null;game.foxX=1015;game.podHint=false;
     game.trail=null;game.replay=replay===true;game.retry=0;game.sandClock=0;game.roofOpen=false;game.hudUntil=game.time+5;
     game.mode=mode;game.seed=mode==='story'?0x50455441:hash(Date.now());
     game.cave=null;game.passageFade=0;game.relics=new Set();game.surface=game.world=new World(game.seed);game.player=new Player();
@@ -731,13 +776,26 @@
       saveBest();
     }else if(game.state==='PAUSED')setState('PLAYING');
   }
+  function clearGrowth(){
+    game.vines=[];audio.blooms=[];audio.answer=[];
+  }
   function collect(c) {
     if(c.dead)return;
+    if(c.type==='seedpod'){
+      const p=game.player;
+      if(!p.path||p.dash<=0||c.bloomTime>0)return;
+      c.bloomTime=1.4;p.dash=Math.max(p.dash,.27);
+      if(!game.vines.some(v=>v.token===p.dashToken)){
+        game.vines.push(new orchard.Vine(p.path,p.dashToken));
+        if(game.vines.length>3)game.vines.shift();
+      }
+      audio.bloom();burst(c.x+10,p.y+p.h,'#d8eb91',14,120);return;
+    }
     if(c.type==='bud'){
       const p=game.player;
       if(p.dash<=0||c.bloomTime>0)return;
       c.bloomTime=1.2;p.dashCooldown=0;p.dash=.16;p.vy=-360;
-      burst(c.x+10,c.y+10,'#ffe3a5',14,105);audio.fx('coin');return;
+      burst(c.x+10,c.y+10,'#ffe3a5',14,105);audio.bloom();return;
     }
     if(c.type==='friend'){
       if(garden.friend)return;
@@ -858,13 +916,15 @@
   function die() {
     if(game.deathTimer>0||game.state!=='PLAYING')return;
     game.deathTimer=1.25;
-    game.lives--;
+    if(game.mode!=='course')game.lives--;
     audio.fx('hurt');
     game.shake=.3;
     burst(game.player.x,Math.min(H,game.player.y),'#FF8B94',22,160);
     saveBest();
   }
   function finishDeath() {
+    clearGrowth();
+    if(game.race){beginCourse(game.race.recipe,game.race.opponent);return;}
     if(game.trail&&game.lives<=0){endTrail();return;}
     if(game.lives<=0) {
       saveBest();
@@ -877,17 +937,19 @@
     }else {
       const cave=game.world===game.cave;
       if(cave)game.cave.resetRide();
-      const x=game.trail?2010:cave?game.cave.respawn:Math.max(game.mode==='story'?game.retry||0:0,game.checkpoint>0?game.checkpoint+115:110);
+      const x=game.orchard?game.orchard.retry:cave?game.cave.respawn:game.atWheel?1610:game.trail?2010:Math.max(game.mode==='story'?game.retry||0:0,game.checkpoint>0?game.checkpoint+115:110);
       if(!cave){game.sandClock=0;if(x<BIOME*2+3850)game.roofOpen=false;}
-      game.player=new Player(x);
+      const groundY=game.orchard?game.orchard.heightAt(x+17):GROUND;
+      game.player=new Player(x,groundY-44);
       game.camera=Math.max(0,x-viewW*.28);
       game.camY=0;
       game.world.stream(x,game.checkpoint);
       clearInput();
-      toast('A fresh little breath.',cave?(x>100?'Back at the rail lantern':'Back beneath the roots'):game.checkpoint>0?'Back at your checkpoint garden':'The meadow is waiting for you',2.6);
+      toast('A fresh little breath.',game.orchard?'Back on the orchard path':game.atWheel?'Back by the waterwheel':cave?(x>100?'Back at the rail lantern':'Back beneath the roots'):game.checkpoint>0?'Back at your checkpoint garden':'The meadow is waiting for you',2.6);
     }
   }
   function changePassage(entering){
+    clearGrowth();
     if(entering&&!game.cave)game.cave=new grotto.Room();
     game.hudUntil=game.time+4;game.world=entering?game.cave:game.surface;
     const p=game.player;
@@ -927,7 +989,9 @@
       trail.remaining-=dt;
       if(trail.remaining<=0){endTrail();return;}
     }
-    game.playtime+=dt;game.passageFade=Math.max(0,game.passageFade-dt);
+    game.playtime+=dt;audio.updatePhrase();
+    game.vines=game.vines.filter(v=>(v.life-=dt)>0);
+    game.passageFade=Math.max(0,game.passageFade-dt);
     for(const ghost of game.ghosts)ghost.life-=dt;game.ghosts=game.ghosts.filter(g=>g.life>0);
     for(const pulse of game.pulses){pulse.life-=dt;pulse.r+=dt*170;}game.pulses=game.pulses.filter(p=>p.life>0);
     if(game.hitstop>0){game.hitstop-=dt;updateEffects(dt);return;}
@@ -941,10 +1005,20 @@
     const p=game.player;
     game.world.stream(p.x,game.checkpoint);
     const previousBottom=p.y+p.h;
-    updateDrifters(dt);
+    const side=game.world.kind;
+    if(!side)updateDrifters(dt);
+    if(side==='course')game.world.advance(dt,p,die);
+    if(side==='orchard'){
+      game.world.runnerX=p.x+76;
+      if(game.world.advance(dt,p,input,orchardCue)){restoreRiver();return;}
+    }
     const inCave=game.world===game.cave;
     if(inCave)game.cave.ride(dt,p,input,()=>audio.tone(138,.064,'triangle',.065,0,69,750));
     p.update(dt);
+    if(game.race&&game.deathTimer<=0){
+      game.race.record.tick(p);
+      if(p.x>=courses.end){finishCourse();return;}
+    }
     if(game.trail){
       const trail=game.trail,goal=trailGoals[trail.count%trailGoals.length];
       p.x=clamp(p.x,1930,4515);
@@ -952,7 +1026,7 @@
         trail.count++;audio.fx('power');burst(goal[0],goal[1],'#ffdf98',18,130);
       }
     }
-    if(game.mode==='story'&&game.deathTimer<=0){
+    if(!side&&game.mode==='story'&&game.deathTimer<=0){
       const center=p.x+p.w/2, feet=p.y+p.h;
       if(!inCave&&Math.abs(center-grotto.entrance)<82&&feet>GROUND+25&&p.vy>0){
         changePassage(true);return;
@@ -972,11 +1046,27 @@
         }
       }
     }
-    if(!inCave&&game.mode==='story'&&game.deathTimer<=0){
+    if(!side&&!inCave&&game.mode==='story'&&game.deathTimer<=0){
       p.x=Math.max(Math.floor(game.checkpoint/BIOME)*BIOME,p.x);
       const realm=Math.floor(p.x/BIOME),local=p.x-realm*BIOME;
       if(realm<4){
         const base=realm*BIOME;
+        if(realm===0&&!game.trail){
+          if(local>855&&local<1120&&!game.podHint){
+            game.podHint=true;toast('A seedpod over the creek','Dash through it to grow a path. Try a low dash for the fox.',3.8);
+          }
+          if(local>860&&local<1410&&game.foxX<1230){
+            const next=game.foxX+dt*105;
+            if(next<1104||next>1202||game.vines.some(v=>v.carriesFox(next))){
+              game.foxX=next;
+              if(next>=1203&&next-dt*105<1203){audio.fx('coin');burst(next,566,'#ffddb4',9,70);}
+            }
+          }
+          if(garden.river&&local>1780&&local<1928&&p.grounded&&Math.abs(p.y+p.h-277)<3){
+            if(game.replay){openGarden(-1);return;}
+            moveRealm(1);openGarden(1);return;
+          }
+        }
         if((realm===1||realm===3)&&local>=2880&&local<3000&&p.grounded)game.retry=Math.max(game.retry,base+2890);
         if(local>875&&local<960)game.retry=Math.max(game.retry,base+820);
         if(realm===2&&local>2760&&local<2860)game.retry=Math.max(game.retry,base+2730);
@@ -989,6 +1079,7 @@
           if(game.sandClock>18&&!game.roofOpen)die();
         }
         if(local>=window.PetalCampaign.end&&game.deathTimer<=0){
+          if(realm===0&&!game.orchardCleared){enterOrchard();return;}
           if(game.replay&&realm<3){openGarden(-1);return;}
           moveRealm(realm+1);openGarden(realm+1);return;
         }
@@ -996,7 +1087,7 @@
     }
     updateDeluxe(dt,previousBottom);
     if(game.state!=='PLAYING')return;
-    if(!inCave)game.maxX=Math.max(game.maxX,p.x);
+    if(!inCave&&!side)game.maxX=Math.max(game.maxX,p.x);
     for(const b of game.world.blocks)b.bump=Math.max(0,b.bump-dt);
     for(const platform of game.world.platforms) {
       if(platform.type==='sand') {
@@ -1021,7 +1112,7 @@
         else e.x=next;
       }
     }
-    if(!inCave&&p.x>=game.nextCheckpoint+110) {
+    if(!side&&!inCave&&p.x>=game.nextCheckpoint+110) {
       game.checkpoint=game.nextCheckpoint;
       game.nextCheckpoint+=CHECKPOINT;
       game.score+=1000;
@@ -1036,7 +1127,7 @@
       }else toast(game.mode==='endless'&&game.checkpoint===CHECKPOINT?'Petal dash awakened':'Checkpoint garden','+1 life · +1,000 points',3);
     }
     const bn=Math.floor(visualX()/BIOME);
-    if(bn!==game.lastBiome) {
+    if(!side&&bn!==game.lastBiome) {
       game.hudUntil=game.time+4;
       game.lastBiome=bn;
       toast(['I · Beneath the morning boughs','II · Where the sky remembers','III · The sea beneath the sand','IV · The forest of a thousand lights'][bn%4],['Follow the light.','Double jump awakened · press jump again in the air','Leaf glide awakened · hold jump while falling','The Moonkeeper waits beyond the last garden.'][bn%4],5);audio.fx('checkpoint');
@@ -1160,6 +1251,19 @@
   function drawGround(g,theme,t){art.terrain(g,visualX(),t);}
 
   function drawPlatform(p,theme,t) {
+    if(p.type==='raceSand'){
+      const y=p.y;ctx.fillStyle='#ba906b';ctx.beginPath();ctx.moveTo(p.x,y);ctx.lineTo(p.x+p.w,y);
+      ctx.lineTo(p.x+p.w-19,y+14);ctx.lineTo(p.x+10,y+21);ctx.fill();
+      ctx.fillStyle='#f4d5a1';ctx.fillRect(p.x,y,p.w,4);return;
+    }
+    if(p.type==='wheel'){
+      if(garden.river){ctx.fillStyle='#bc9870';ctx.fillRect(p.x,p.y,p.w,5);}return;
+    }
+    if(p.type==='wheelLedge'){
+      ctx.fillStyle='#8b7967';ctx.fillRect(p.x,p.y,p.w,12);
+      if(garden.river){window.PetalCampaign.bloom(ctx,p.x+106,p.y-24,t,true);}
+      return;
+    }
     if(game.mode==='story'&&window.PetalCampaign.platform(ctx,p,reduced?0:t,game))return;
     if(p.type!=='bounce'){drawLeafPlatform(p,t);return;}
     const x=p.x,y=p.y;
@@ -1260,6 +1364,7 @@
   }
   function drawPickup(c,t) {
     if(c.dead)return;
+    if(c.type==='seedpod'){orchard.seedpod(ctx,c,reduced?0:t);return;}
     if(c.type==='bud'){window.PetalCampaign.bloom(ctx,c.x+10,c.y+10,reduced?0:t,c.bloomTime>0);return;}
     if(c.type==='friend'){if(!garden.friend)window.PetalCampaign.fox(ctx,c.x+10,c.y+31,t,true);return;}
     if(c.type==='chime'){grotto.chime(ctx,c,reduced?0:t);return;}
@@ -1535,7 +1640,7 @@
     ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
     const menu=game.state==='MENU',theme=themeAt(menu?1600:visualX()),t=game.time,cam=menu?game.time*9:game.camera;
     const inCave=!menu&&game.world===game.cave;
-    const caveTime=reduced?0:t;
+    const caveTime=reduced?0:t,side=!menu&&game.world.kind;
     if(inCave)grotto.background(ctx,cam,caveTime,viewW,reduced,game.settings.quality==='low');
     else drawBackground(cam,theme,t);
     if(menu) {
@@ -1543,8 +1648,13 @@
     }else {
       ctx.save();
       const shake=reduced?0:game.shake*8;
-      ctx.translate(-cam+(Math.random()-.5)*shake,-game.camY+(Math.random()-.5)*shake);
-      if(!inCave&&game.mode==='story'&&game.player.x<BIOME*4)
+      if(side==='orchard'){
+        const v=game.orchard.view(cam,viewW,reduced);
+        ctx.scale(v.zoom,v.zoom);ctx.translate(-v.left,-v.top-game.camY);
+      }else ctx.translate(-cam+(Math.random()-.5)*shake,-game.camY+(Math.random()-.5)*shake);
+      if(side==='orchard')game.orchard.draw(ctx,window.PetalAssets,caveTime,game.settings.quality==='low');
+      if(side==='course')game.world.draw(ctx,caveTime,cam,viewW);
+      if(!side&&!inCave&&game.mode==='story'&&game.player.x<BIOME*4)
         window.PetalCampaign.backdrop(ctx,cam,viewW,reduced?0:t,Math.floor(game.player.x/BIOME),game,art);
       for(const c of game.world.chunks.values()) {
         if(c.x>cam+viewW+150||c.x+CHUNK<cam-150)continue;
@@ -1553,8 +1663,15 @@
         if(c.shrine)drawShrine(c,t);
       }
       if(inCave){grotto.mine(ctx,game.cave,cam,viewW,caveTime);grotto.exit(ctx,game.cave,caveTime);}
-      else if(game.mode==='story'&&Math.abs(cam-grotto.entrance)<viewW+200)grotto.mouth(ctx,caveTime);
+      else if(!side&&game.mode==='story'&&cam<2110){
+        grotto.mouth(ctx,caveTime);
+        orchard.wheel(ctx,1790,garden.river,game.playtime);
+        window.PetalCampaign.fox(ctx,game.foxX,576,caveTime,game.foxX>1229);
+      }
+      for(const vine of game.vines)vine.draw(ctx,caveTime);
       for(const p of game.world.platforms)if(p.x>cam-250&&p.x<cam+viewW+100){
+        if(side==='orchard'||p.type==='raceCart')continue;
+        if(side==='course'&&window.PetalCampaign.platform(ctx,p,caveTime,game))continue;
         if(inCave){if(p.type!=='cart')grotto.terrain(ctx,p,true);}
         else drawPlatform(p,theme,t);
       }
@@ -1567,6 +1684,10 @@
         window.PetalCampaign.bloom(ctx,x,y,reduced?0:t,true);
         ctx.strokeStyle='#fff5b5';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,21,0,TAU);ctx.stroke();
         if(x!==goal[0]){ctx.fillStyle='#fff4c2';ctx.font='bold 22px serif';ctx.fillText(x<goal[0]?'→':'←',x-9,y-29);}
+      }
+      if(game.race?.opponent){
+        const ghost=courses.position(game.race.opponent,game.race.record.ticks);
+        art.hero(ghost,t,false,.45);star(ghost.x+17,ghost.y-19,5,'#c4efff',t);
       }
       for(const ghost of game.ghosts)art.hero(ghost,t,false,ghost.life/.22*.23);
       art.keeper(game.boss,t);
@@ -1601,7 +1722,7 @@
         ctx.fillRect(0,0,viewW,H);
       }
     }
-    if(!menu&&!inCave)art.foreground(cam,t,viewW);
+    if(!side&&!menu&&!inCave)art.foreground(cam,t,viewW);
     if(!menu&&game.passageFade>0&&!reduced){
       ctx.fillStyle='rgba(18,18,35,'+(game.passageFade/.48)+')';ctx.fillRect(0,0,viewW,H);
     }
@@ -1627,13 +1748,14 @@
     $('distance').textContent=Math.floor(Math.max(0,game.maxX-110)/METRE).toLocaleString()+' m';
     $('coins').textContent=game.coins;
     $('lives').textContent='♡ '.repeat(Math.max(0,game.lives)).trim();
+    if(game.race)$('trailClock').textContent=courses.time(game.race.record.ticks)+(game.race.opponent?' · ghost '+courses.time(game.race.opponent.ticks):'');
     const n=Math.floor(visualX()/BIOME);
     const cave=game.world===game.cave;
-    $('biomeName').textContent=cave?'Echo Grotto':THEMES[n%4].name;
-    $('biomeHud').classList.toggle('quiet',game.state==='PLAYING'&&game.time>(game.hudUntil||5));
-    const progress=cave?p.x/grotto.daylight.x:(game.maxX-n*BIOME)/(game.mode==='story'?window.PetalCampaign.end:BIOME);
+    $('biomeName').textContent=game.orchard?'The Sleeping Orchard':game.race?'Garden race':cave?'Echo Grotto':THEMES[n%4].name;
+    $('biomeHud').classList.toggle('quiet',game.state==='PLAYING'&&(game.time>(game.hudUntil||5)||game.orchard?.wide>.13));
+    const progress=game.orchard?p.x/3320:game.race?p.x/courses.end:cave?p.x/grotto.daylight.x:(game.maxX-n*BIOME)/(game.mode==='story'?window.PetalCampaign.end:BIOME);
     $('biomeProgress').style.width=(clamp(progress,0,1)*100)+'%';
-    $('objective').textContent=cave?game.cave.chimes+' / 3 echoes · Find the sunshaft':game.mode==='story'?(game.boss?.defeated?'The gate is open · step into the light →':game.boss?.active?'Awaken the Moonkeeper':game.relics.size+' / 12 memory petals · Chapter '+(n+1)+' / 4'):'Endless wandering · Season '+(Math.floor(game.maxX/(BIOME*4))+1);
+    $('objective').textContent=game.orchard?'Follow the stream to the aqueduct':game.race?game.race.recipe.map(i=>courses.names[i]).join(' · '):cave?game.cave.chimes+' / 3 echoes · Find the sunshaft':game.mode==='story'?(game.boss?.defeated?'The gate is open · step into the light →':game.boss?.active?'Awaken the Moonkeeper':game.relics.size+' / 12 memory petals · Chapter '+(n+1)+' / 4'):'Endless wandering · Season '+(Math.floor(game.maxX/(BIOME*4))+1);
     $('ability').textContent=p.flight>0?'✧ Starfall · '+Math.ceil(p.flight)+'s · hold jump to float':p.big?'✿ Blossom form · Shift to dash':game.maxX>=BIOME*2?'✧ Dash · double jump · glide':game.maxX>=BIOME?'✧ Dash · double jump':game.maxX>=CHECKPOINT?'✧ Petal dash awakened':game.mode==='story'?'Petal dash · bloom through buds':'Little blossom';
   }
   function updateSound() {
@@ -1734,25 +1856,40 @@
   }
   function saveStory(){
     if(game.replay||game.mode!=='story'||game.checkpoint<=0||game.state==='MENU'||game.state==='VICTORY')return;
-    savedStory={version:2,seed:game.seed,checkpoint:game.checkpoint,maxX:game.maxX,score:game.score,coins:game.coins,lives:Math.max(3,game.lives),playtime:game.playtime,relics:[...game.relics]};
+    savedStory={version:2,seed:game.seed,checkpoint:game.checkpoint,maxX:game.maxX,score:game.score,coins:game.coins,lives:Math.max(3,game.lives),playtime:game.playtime,relics:[...game.relics],inOrchard:!!game.orchard,orchardCleared:game.orchardCleared,atWheel:game.atWheel};
     try{localStorage.setItem('petalbound-deluxe-story',JSON.stringify(savedStory));}catch{}
   }
   function resumeStory(){
     if(!savedStory){start('story');return;}
     audio.unlock();const s={...savedStory,relics:[...savedStory.relics]};
+    clearGrowth();game.race=null;game.foxX=1015;game.orchard=null;game.orchardCleared=s.orchardCleared===true;game.atWheel=s.atWheel===true;
     game.trail=null;game.retry=0;game.sandClock=0;game.roofOpen=false;game.replay=false;game.hudUntil=game.time+4;
     for(const id of s.relics)garden.petals.add(id);storeGarden();
     game.mode='story';game.seed=s.seed;game.relics=new Set(s.relics);
     game.cave=null;game.passageFade=0;game.surface=game.world=new World(s.seed);game.player=new Player(s.checkpoint+115);
     Object.assign(game,{checkpoint:s.checkpoint,nextCheckpoint:s.checkpoint+CHECKPOINT,maxX:Math.max(s.checkpoint+115,s.maxX||0),score:Math.max(0,s.score||0),coins:Math.max(0,s.coins||0),lives:clamp(s.lives||3,3,5),playtime:Math.max(0,s.playtime||0),camera:Math.max(0,s.checkpoint+115-viewW*.32),camY:0,deathTimer:0,particles:[],popups:[],ghosts:[],pulses:[],hitstop:0,shake:0,runStartBest:game.best,boss:makeKeeper(),companion:{x:s.checkpoint+70,y:470},lastBiome:Math.floor(s.checkpoint/BIOME)});
     game.world.stream(game.player.x,game.checkpoint);$('help').hidden=true;$('settings').hidden=true;
+    if(s.inOrchard&&s.checkpoint<BIOME){setState('PLAYING');enterOrchard();return;}
+    if(game.atWheel&&s.checkpoint<BIOME)placeAtWheel();
     setState('PLAYING');toast('Welcome back, little light.','Your checkpoint garden remembers.',4);canvas.focus({preventScroll:true});
   }
-  function visualX(){return game.mode==='story'?Math.min(game.maxX,BIOME*3+BIOME*.82):game.maxX;}
+  function visualX(){
+    if(game.race&&game.mode==='course'){
+      const seed=game.race.recipe[clamp(Math.floor(game.player.x/960),0,2)];
+      return Math.floor(seed/3)*BIOME;
+    }
+    return game.mode==='story'?Math.min(game.maxX,BIOME*3+BIOME*.82):game.maxX;}
   function makeKeeper(){return{active:false,defeated:false,x:BIOME*4+690,y:350,hp:5,t:0,weak:false,flash:0,shootClock:1.5,shots:[]};}
   function updateDrifters(dt){
     const p=game.player;
     for(const leaf of game.world.platforms){
+      if(leaf.type==='wheel'){
+        if(garden.river){
+          const a=game.playtime*.69+leaf.spoke*TAU/6;
+          orchard.stepSurface(leaf,1790+Math.cos(a)*95-leaf.w/2,489+Math.sin(a)*95,p);
+        }
+        continue;
+      }
       if(leaf.type==='moth'||leaf.type==='sandlift'){
         const ox=leaf.x,oy=leaf.y;
         if(leaf.type==='moth'){
@@ -1780,7 +1917,7 @@
       if(!last||Math.abs(last.x-p.x)>14)game.ghosts.push({...p,life:.22,invincible:0});
     }
     if(game.ghosts.length>9)game.ghosts.shift();
-    if(game.mode!=='story'||game.world===game.cave)return;
+    if(game.mode!=='story'||game.world!==game.surface)return;
     const arena=BIOME*4,b=game.boss;
     if(!b)return;
     if(p.x>arena+140&&!b.active&&!b.defeated){
@@ -1831,12 +1968,38 @@
     }else $('bossHud').hidden=true;
     if(b.defeated&&p.x>arena+1460&&game.deathTimer<=0)finishStory();
   }
+  function enterOrchard(){
+    const previous=game.player;clearGrowth();game.orchard=game.world=new orchard.Orchard();
+    game.player=new Player(110);game.player.setBig(previous.big);game.player.flight=previous.flight;game.camera=0;game.camY=0;game.hudUntil=game.time+4;
+    Object.assign(game,{companion:{x:85,y:490},particles:[],ghosts:[],pulses:[],popups:[]});
+    saveStory();toast('The Sleeping Orchard','Follow the little stream.',3);
+  }
+  function placeAtWheel(){
+    const previous=game.player;clearGrowth();game.orchard=null;game.world=game.surface;game.atWheel=true;
+    game.world.stream(1610,game.checkpoint);game.player=new Player(1610);
+    game.player.setBig(previous.big);game.player.flight=previous.flight;
+    for(const e of game.world.enemies)if(Math.abs(e.x-1710)<140)e.dead=true;
+    game.camera=Math.max(0,1610-viewW*.32);game.camY=0;game.companion={x:1580,y:488};
+    Object.assign(game,{ghosts:[],particles:[],pulses:[],popups:[],passageFade:.48});
+  }
+  function restoreRiver(){
+    garden.river=true;storeGarden();game.orchardCleared=true;placeAtWheel();saveStory();
+    toast('Water returns to the meadow','Ride the turning wheel. The flowers above it lead to the garden.',5);
+  }
+  function orchardCue(event){
+    if(event==='birds'){audio.tone(1396,.14,'sine',.055,0,1864);game.toastTimer=.01;}
+    if(event==='step'){audio.tone(74,.45,'triangle',.19,0,39,300);}
+    if(event==='spring')audio.fx('jump');
+    if(event==='head')toast('A bell above its brow','Jump to ring it, then lead the orchard toward the aqueduct.',4);
+    if(event==='bell'){audio.tone(784,.8,'sine',.17);toast('The orchard turns its head','Lead it right to line up the stream.',3);}
+    if(event==='water'){audio.fx('checkpoint');toast('The aqueduct flows','The meadow is drinking again.',2);}
+  }
   function moveRealm(realm){
     const x=realm*BIOME+115;
     Object.assign(game,{checkpoint:realm*BIOME,nextCheckpoint:realm*BIOME+CHECKPOINT,retry:0,
       sandClock:0,roofOpen:false,maxX:x,camera:Math.max(0,x-viewW*.32),camY:0,
       player:new Player(x),companion:{x:x-36,y:500},particles:[],ghosts:[],pulses:[],popups:[],hudUntil:game.time+5});
-    game.world=game.surface;
+    clearGrowth();game.orchard=null;game.atWheel=false;game.world=game.surface;
     game.world.stream(x,game.checkpoint);saveStory();
   }
   function finishStory(){
@@ -1936,7 +2099,8 @@
     setState('PLAYING');toast('Three minutes on the fox trail','Follow the gold blossoms through the roots and canopy.',3);
   };
   function openGarden(next){
-    game.trail=null;garden.next=next;setState('GARDEN');
+    game.trail=null;game.race=null;garden.next=next;setState('GARDEN');
+    $('plantCourse').hidden=next>=0||!garden.complete;
     $('foxTrail').hidden=next>=0||(!garden.friend&&!garden.complete);
     try{const best=Number(localStorage.getItem('petalbound-trail-best'));if(best>0)$('foxTrail').textContent='Fox trail · 3 min · best '+best;}catch{}
     $('gardenCount').textContent=garden.petals.size+' of 12 memory petals planted';
@@ -1948,6 +2112,106 @@
     }
     $('gardenLeave').focus();
   }
+  // Planting is unlocked by story completion. Opening a friend's race needs
+  // only the link, including on a browser with an empty garden.
+  let sharedRun=null,finishedRun=null,courseOrigin='menu',courseView='invite';
+  function courseScreen(view,title,note){
+    courseView=view;setState('COURSE');$('courseTitle').textContent=title;
+    $('courseNote').textContent=note;$('courseSeeds').hidden=view!=='plant';
+    $('courseShare').hidden=view!=='finish';$('raceLinkLabel').hidden=true;
+    $('courseAction').textContent=view==='plant'?'Run this course':view==='invite'?'Race the ghost':'Race again';
+    $('courseAction').disabled=false;$('courseNote').setAttribute('role','status');
+    $('courseAction').focus({preventScroll:true});
+  }
+  function plantedRecipe(){return [0,1,2].map(i=>Number($('seed'+i).value));}
+  function showRecipe(recipe){
+    $('courseRecipe').textContent=recipe.map(id=>courses.names[id]).join('  →  ');
+  }
+  function validatePlanting(){
+    const recipe=plantedRecipe(),valid=courses.okRecipe(recipe)&&recipe.every(id=>garden.petals.has(id));
+    $('courseAction').disabled=!valid;
+    if(valid)showRecipe(recipe);else $('courseRecipe').textContent='Each planting needs three different earned petals.';
+  }
+  function plantCourse(){
+    if(!garden.complete)return;
+    courseOrigin='garden';sharedRun=null;finishedRun=null;
+    courseScreen('plant','Plant a course','Choose three memory petals in the order you want to play them.');
+    const earned=[...garden.petals].sort((a,b)=>a-b);
+    for(let i=0;i<3;i++){
+      const select=$('seed'+i);select.textContent='';
+      for(const id of earned){
+        const option=document.createElement('option');option.value=String(id);option.textContent=courses.names[id];
+        select.append(option);
+      }
+      if(earned.length)select.value=String(earned[Math.min(i,earned.length-1)]);
+      select.onchange=validatePlanting;
+    }
+    validatePlanting();
+    if(earned.length<3)$('courseNote').textContent='Find '+(3-earned.length)+' more memory petal'+(earned.length===2?'':'s')+' in realm replay to plant your first course.';
+  }
+  function beginCourse(recipe,opponent){
+    if(!courses.okRecipe(recipe))return;
+    start('course',true);game.player=new Player(courses.first);
+    game.world=new courses.Course(recipe);game.race={recipe:recipe.slice(),opponent,record:new courses.Recorder(game.player)};
+    game.companion={x:42,y:480};game.camera=0;game.maxX=courses.first;
+    setState('PLAYING');toast('Garden race',opponent?'Chase the pale blossom to the gate.':'Cross the flower gate to record your ghost.',2);
+  }
+  function finishCourse(){
+    const {recipe,opponent,record}=game.race;
+    finishedRun=record.finish(recipe,game.player);
+    const delta=opponent?finishedRun.ticks-opponent.ticks:0;
+    let note='Your ghost is ready to share.';
+    if(opponent)note=delta===0?'You matched the ghost.':courses.time(Math.abs(delta))+(delta<0?' ahead of the ghost.':' behind the ghost.');
+    const key='petalbound-race-best-'+courses.recipeKey(recipe);
+    try{
+      const old=courses.decode(localStorage.getItem(key));
+      if(!old||old.ticks>finishedRun.ticks)localStorage.setItem(key,courses.encode(finishedRun));
+    }catch{}
+    courseScreen('finish','Finish · '+courses.time(finishedRun.ticks),note);
+    showRecipe(recipe);game.race=null;
+  }
+  function leaveCourse(){
+    game.race=null;game.mode='story';game.replay=true;
+    if(courseOrigin==='garden'){openGarden(-1);return;}
+    setState('MENU');refreshContinue();
+  }
+  function raceURL(run){
+    const loc=window.location;
+    const page=loc.protocol==='file:'?'https://vega4337.github.io/petalbound/':loc.origin+loc.pathname;
+    return page+courses.encode(run);
+  }
+  $('courseShare').onclick=async()=>{
+    if(!finishedRun)return;
+    const url=raceURL(finishedRun);
+    $('raceLink').value=url;$('raceLinkLabel').hidden=false;
+    if(navigator.share){
+      try{await navigator.share({title:'Race my Petalbound garden',url});return;}
+      catch(err){if(err.name==='AbortError')return;}
+    }
+    try{await navigator.clipboard.writeText(url);$('courseNote').textContent='Race link copied.';}
+    catch{$('raceLink').focus();$('raceLink').select();$('courseNote').textContent='Copy the selected race link.';}
+  };
+  $('courseAction').onclick=()=>{
+    if(courseView==='plant'){
+      const r=plantedRecipe();if(!courses.okRecipe(r)||!r.every(id=>garden.petals.has(id)))return;
+      let best=null;try{best=courses.decode(localStorage.getItem('petalbound-race-best-'+courses.recipeKey(r)));}catch{}
+      beginCourse(r,best);
+    }else if(courseView==='invite'&&sharedRun)beginCourse(sharedRun.recipe,sharedRun);
+    else if(finishedRun){
+      const rival=sharedRun||finishedRun;beginCourse(rival.recipe,rival);
+    }
+  };
+  $('courseBack').onclick=leaveCourse;$('raceExit').onclick=leaveCourse;$('plantCourse').onclick=plantCourse;
+  function readRaceLink(){
+    const hash=window.location?.hash;
+    if(!hash?.startsWith('#race='))return;
+    const run=courses.decode(hash);
+    if(!run){toast('This race link is incomplete.','Open the full link to race its ghost.',4);return;}
+    saveBest();courseOrigin='menu';sharedRun=run;finishedRun=null;
+    courseScreen('invite','A garden challenge','Ghost to beat · '+courses.time(run.ticks));showRecipe(run.recipe);
+  }
+  window.addEventListener('hashchange',readRaceLink);
+
   $('visitGarden').onclick=()=>openGarden(-1);
   $('gardenLeave').onclick=()=>{
     if(garden.next<0){setState('MENU');refreshContinue();return;}
@@ -1968,5 +2232,6 @@
   $('menuBest').textContent=game.best.toLocaleString()+' m';
   $('menuBestScore').textContent=game.bestScore.toLocaleString();
   window.PetalAssets.ready.then(()=>{$('loading').remove();if(window.PetalAssets.failures.length)toast('A few painted pages could not open.','Make sure the full assets folder stays beside index.html.',7);});
+  readRaceLink();
   requestAnimationFrame(frame);
 })();

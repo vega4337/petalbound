@@ -1,6 +1,7 @@
 /* Asset paths are relative to index.html: works on GitHub project pages and file://. */
 window.PetalAssets = (() => {
   const paths = {
+    orchard: 'assets/art/orchard-tortoise.webp',
     meadow: 'assets/art/meadow.png',
     clouds: 'assets/art/clouds.png',
     desert: 'assets/art/desert.png',

@@ -977,3 +977,16 @@ h1 .flower {
   #gardenLeave{grid-row:4}
   #garden button{padding:7px 9px;min-height:30px}
 }
+
+#coursePanel .course-card {width:min(620px,92vw);max-height:90%;overflow:auto}
+#courseSeeds:not([hidden]){display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+#courseSeeds label,#raceLinkLabel:not([hidden]){display:flex;flex-direction:column;gap:5px;color:#62536b;font-size:12px;font-weight:bold}
+#courseSeeds select,#raceLink{border:1px solid #aaa29c;border-radius:8px;padding:8px;color:#483b50;background:#fffaf1;max-width:100%}
+#courseRecipe {color:#66516f;font-weight:bold}
+#raceLinkLabel{margin-top:12px}
+#frame[data-mode="course"] #hud,#frame[data-mode="course"] #biomeHud{display:none}
+#frame[data-mode="course"] #trailClock{top:18px}
+@media(orientation:landscape) and (max-height:560px){
+  #plantCourse{grid-column:1;grid-row:5;margin:0}#garden .garden-card{max-height:95%}
+  #coursePanel .course-card{padding:12px 20px}
+}

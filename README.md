@@ -76,6 +76,8 @@ The field-guide **?** button explains the mechanics. The sliders button opens mu
 - **Meadow of Dawn:** learn the terrain and find the first three memory petals.
 - **Echo Grotto:** the first meadow bridge hides a route through seven underground chambers. Falling crystals shed dust before they break loose. Ride a blue updraft, then board the lantern-lit ore cart and jump the broken signals. Three singing crystals can reveal the memory petal from the bypassed meadow. The sunshaft leads back to the first garden.
 - **Petal dash:** available from the start in Story. Pink buds bloom on contact during a dash, lift the spirit and immediately recharge it. Endless unlocks permanent dash at the first checkpoint. Dash through any critter, including spiky hedgehogs.
+- **Vine seedpods:** dash through a green seedpod and your dash trail becomes a walkable vine for nearly five seconds. In the meadow, a low vine helps the fox cross the creek. A high vine gives you a foothold for a second jump.
+- **The Sleeping Orchard:** the meadow's flower gate leads onto an orchard tortoise. Follow the roots or ride its springing branches. Ring the bell at its brow and lead it right to fill the aqueduct. Back in the meadow, ride the waterwheel to the flower ledge for a shortcut into the next realm.
 - **Cotton Candy Clouds:** double jump unlocks. Bounce clouds and drifting leaf platforms reward controlled jumps.
 - **Sherbet Desert:** leaf glide unlocks. Hold jump while falling; keep moving on sinking sandbars.
 - **Twilight Glow Forest:** gather the final petals and reach the last checkpoint garden.
@@ -88,6 +90,8 @@ The field-guide **?** button explains the mechanics. The sliders button opens mu
 
 Story follows four authored routes: take the fox’s root trail or the canopy, cross a storm on diving moths, climb through a sand-filled observatory, and follow reflected stepping stones across a dark lake. Between realms, collected petals grow into a memory garden. Completing the story unlocks realm replay there. Replays restore missing plants without replacing an active story checkpoint. Find the fox kit behind the meadow waterfall, or complete the story, to open a three-minute blossom chase through both hollow-tree routes from the garden. Endless mode chooses new sequences from a seeded generator and gradually increases enemy difficulty. Chunks stream ahead and retire behind checkpoint gardens to keep memory bounded.
 
+After completing Story, choose **Plant a race course** in the memory garden and select three different earned petals in order. Each petal grows a playable section. Crossing the flower gate records your time and ghost. **Share my ghost** creates a link that opens that course on another browser, including a fresh save. The link carries a compact recording of your movement. Falls restart the race from the same starting conditions. Pausing stops the race clock.
+
 Story gardens save progress across visits on the same browser and address. **Continue story** appears on the title screen when a save exists. Resuming returns to the last garden with at least three lives. Collected memory petals, unlocked abilities, score, and journey time are preserved. Ordinary stardust can reappear after a reload. The story's temporary encounter state is restarted when resuming at the final garden.
 
 Starting a new story replaces its saved journey. Starting endless mode preserves the separate story checkpoint. Completing the story clears its active checkpoint and leaves personal records intact.
@@ -96,7 +100,7 @@ Browser storage is local: switching browsers, switching from a local file to Git
 
 ## Replace the soundtrack or artwork
 
-No replacement is necessary: the project includes six painted image files, four realm music loops, and a 40-second cavern score.
+No replacement is necessary: the project includes seven painted image files, four realm music loops, and a 40-second cavern score.
 
 ### Add your own music
 
@@ -132,6 +136,8 @@ Background paths are listed in `src/assets.js`. The panorama renderer handles ar
 | `styles.css` | Responsive visual design |
 | `src/assets.js` | Local asset manifest and resilient image loading |
 | `src/audio.js` | File-based soundtrack, crossfades, playback intensity |
+| `src/orchard.js` | Vine collisions, orchard tortoise, waterwheel and aqueduct |
+| `src/courses.js` | Planted courses and versioned ghost recordings |
 | `src/grotto.js` | Secret cavern layout, minerals, wildlife, and lighting |
 | `src/art.js` | Painted panoramas, sprite atlases, lighting, atmosphere, terrain |
 | `src/game.js` | Fixed-step physics, room streaming, story, enemies, powers, guardian, saves, UI |
@@ -141,7 +147,7 @@ Background paths are listed in `src/assets.js`. The panorama renderer handles ar
 | `tools/verify_package.py` | Dependency-free Python package and asset checks |
 | `tools/render_music.py` | Optional soundtrack authoring source; requires numpy |
 
-The runtime uses Canvas 2D, classic JavaScript scripts, HTML audio, and Web Audio. It intentionally has no JavaScript modules or fetch-based data loading so direct-file play remains possible. States are `MENU`, `PLAYING`, `PAUSED`, `GAMEOVER`, and `VICTORY`. Physics run at a fixed 120 Hz with buffered jumps and coyote time. Rendering follows the display refresh rate.
+The runtime uses Canvas 2D, classic JavaScript scripts, HTML audio, and Web Audio. It intentionally has no JavaScript modules or fetch-based data loading so direct-file play remains possible. Story, garden, race and menu screens share one fixed-step simulation. Physics run at a fixed 120 Hz with buffered jumps and coyote time. Rendering follows the display refresh rate.
 
 ## Verification
 

@@ -1,9 +1,10 @@
 {
   "edition": "Petalbound Deluxe — The Four Lights",
-  "runtime": "Build-free HTML / CSS / JavaScript with bundled PNG, WAV and MP3 assets",
+  "runtime": "Build-free HTML / CSS / JavaScript with bundled PNG, WebP, WAV and MP3 assets",
   "artwork": {
     "panoramas": 4,
     "sprite_atlases": 2,
+    "orchard_tortoise": "Transparent WebP with articulated painted legs",
     "creation": "Built-in image generation; prompt set in assets/art/ART-NOTES.md"
   },
   "audio": {

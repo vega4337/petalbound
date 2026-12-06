@@ -42,7 +42,7 @@ const elements=new Map();
 const element=id=>{if(!elements.has(id))elements.set(id,new Element(id));return elements.get(id);};
 const touch=['left','right','jump','dash'].map(k=>{const e=element('touch-'+k);e.dataset.control=k;return e;});
 const sandbox={
-  console,Math,Date,Set,Map,Number,Audio:Media,
+  console,Math,Date,Set,Map,Number,btoa,atob,Audio:Media,
   window:{AudioContext,devicePixelRatio:1,addEventListener:(type,fn)=>handlers['window:'+type]=fn},
   document:{hidden:false,getElementById:element,querySelectorAll:()=>touch,createElement:()=>new Element(),createTextNode:()=>new Element(),addEventListener(){}},
   localStorage:{getItem:k=>storage[k],setItem:(k,v)=>storage[k]=v,removeItem:k=>delete storage[k]},
@@ -51,9 +51,9 @@ const sandbox={
 };
 sandbox.window.PetalAssets={images:{},failures:[],music:['meadow','clouds','desert','twilight'].map(n=>`assets/audio/${n}.wav`).concat('assets/audio/echo-grotto.mp3'),ready:Promise.resolve()};
 vm.createContext(sandbox);
-for(const file of ['audio.js','art.js','grotto.js','campaign.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),sandbox);
+for(const file of ['audio.js','art.js','grotto.js','campaign.js','orchard.js','courses.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),sandbox);
 const source=fs.readFileSync(path.join(root,'src/game.js'),'utf8').replace(/\}\)\(\);\s*$/,
-  'globalThis.test={game,input,World,start,update,render,collect,hitBlock,hurt,die,togglePause,saveStory,resumeStory,readSavedStory,makeKeeper,updateDeluxe,audio};})();');
+  'globalThis.test={game,input,World,start,update,render,collect,hitBlock,hurt,die,togglePause,saveStory,resumeStory,readSavedStory,makeKeeper,updateDeluxe,audio,enterOrchard,placeAtWheel,garden,beginCourse};})();');
 assert(source.includes('globalThis.test='),'Test export insertion failed');
 vm.runInContext(source,sandbox);
 const api=sandbox.test,g=api.game,keys=api.input;
@@ -175,7 +175,9 @@ while(rooms<4 && elapsed++<40000){
   const p=g.player,local=p.x-rooms*9600;
   keys.right=true;keys.jump=true;
   if(p.grounded)keys.buffer=.13;
-  else if(rooms>0&&p.airJump&&p.vy>25)keys.buffer=.13;
+  else if(rooms>0&&p.airJump&&p.vy>165)keys.buffer=.13;
+  if(g.world.enemies.some(e=>!e.dead&&e.x>p.x-15&&e.x<p.x+100&&Math.abs(e.y-p.y)<70)&&p.dashCooldown<=0)keys.dashPress=true;
+  if(rooms===1&&!p.grounded&&p.y>450&&p.vy>0&&p.dashCooldown<=0)keys.dashPress=true;
   if(rooms===2&&local>3630&&!g.roofOpen)keys.right=false;
   if(rooms===2&&g.roofOpen)cracked=true;
   step();
@@ -186,6 +188,7 @@ while(rooms<4 && elapsed++<40000){
   }
 }
 assert.equal(rooms,4,'All four authored routes lead to their garden gates');
+assert(api.garden.river,'Guiding the orchard restored the meadow river');
 assert(cracked,'The observatory roof opened during the traversal');
 const checkpointBeforeReplay=storage['petalbound-deluxe-story'];
 element('visitGarden').onclick();element('replay1').onclick();
@@ -193,4 +196,49 @@ assert.equal(g.player.x,9715);assert(g.replay);
 api.collect({x:g.player.x,y:400,type:'relic',id:4});api.saveStory();
 assert.equal(storage['petalbound-deluxe-story'],checkpointBeforeReplay,'Replay preserves the active journey');
 assert(JSON.parse(storage['petalbound-garden']).petals.includes(4));
-console.log(`PASS: physics, platform reach, powers, 400 templates, 1,000-chunk streaming, saves, controls, audio envelopes, guardian, ending, grotto, three-bud chain, four chapter crossings, observatory escape, garden and replay save isolation. Jump height ${height.toFixed(2)}.`);
+// The fox waits on the actual bank until there is a continuous low vine.
+reset();g.player.x=1033;step(160);
+assert(g.foxX<1105);keys.right=true;step(13);keys.dashPress=true;step(25);keys.right=false;step(200);
+assert(g.vines.length>0 && g.foxX>1202,'Low dash makes a crossing for the fox');
+step(620);assert.equal(g.vines.length,0,'Temporary paths expire');
+reset();g.player.x=1013;keys.jump=true;keys.right=true;keys.buffer=.13;step(25);keys.dashPress=true;step(27);
+const high=g.vines.at(-1);assert(high&&high.steps.some(v=>v.y<492),'The high dash grows a different path');
+keys.right=false;step(10);g.player.x=high.steps[3].x;g.player.y=high.steps[3].y-g.player.h-25;g.player.vy=0;
+step(32);assert(g.player.grounded&&g.player.y+g.player.h<507,'Can land on the high vine');
+reset();g.checkpoint=4800;g.nextCheckpoint=9600;api.enterOrchard();api.saveStory();
+assert(api.readSavedStory().inOrchard);api.resumeStory();assert.equal(g.world.kind,'orchard');
+api.placeAtWheel();assert(g.atWheel);
+step(10);const paddle=g.world.platforms.find(v=>v.type==='wheel');assert(paddle.y<600);
+g.player.x=paddle.x+7;g.player.y=paddle.y-g.player.h;g.player.grounded=true;const wx=g.player.x,wy=g.player.y;step(8);
+assert(Math.hypot(g.player.x-wx,g.player.y-wy)>1,'A turning paddle carries the rider');
+api.placeAtWheel();let boarded=false;
+for(let i=0;i<2400&&g.state==='PLAYING';i++){
+  const p=g.player;
+  if(!boarded&&p.x>1670&&p.grounded){keys.jump=true;keys.buffer=.13;}
+  if(!boarded&&p.x<1760)keys.right=true;else keys.right=false;
+  if(p.grounded&&p.y+p.h<565)boarded=true;
+  if(boarded&&p.y+p.h<406){keys.right=p.x<1815;keys.jump=true;if(p.grounded)keys.buffer=.13;}
+  step();
+}
+assert(boarded,'Can board the wheel from the riverbank on foot');
+assert(g.state==='GARDEN'&&g.checkpoint===9600,'Raised flower ledge continues the story');
+const courseApi=sandbox.window.PetalCourses, saved=storage['petalbound-deluxe-story'];
+api.beginCourse([0,3,10],null);let lastSignal=-1;
+for(let i=0;i<2200&&g.state==='PLAYING';i++){
+  const p=g.player;keys.right=true;keys.jump=true;
+  if(p.x<866){
+    const cart=g.world.carts[0],signal=cart.signals.find(x=>x>p.x+35&&x>lastSignal);
+    if(cart.moving&&p.grounded&&signal&&signal-p.x<cart.speed*.30+24){keys.buffer=.13;lastSignal=signal;}
+  }else if(p.grounded)keys.buffer=.13;
+  step();assert(g.deathTimer<=0,'Completed rail, moth and mirror segments using move and jump');
+}
+assert.equal(g.state,'COURSE');const link=storage['petalbound-race-best-03a'];
+const ghost=courseApi.decode(link);assert(ghost&&ghost.frames.length>2);
+assert.equal(courseApi.encode(ghost),link);assert.equal(courseApi.position(ghost,ghost.ticks).x,ghost.frames.at(-1).x);
+assert.equal(courseApi.decode(link.slice(0,-2)),null);assert.equal(courseApi.decode(link.replace('03a','000')),null);
+assert.equal(storage['petalbound-deluxe-story'],saved,'A race preserves the active checkpoint');
+const recorder=new courseApi.Recorder({x:68,y:532,facing:1,grounded:true});
+for(let i=0;i<18000;i++)recorder.tick({x:68+i*.15,y:532,facing:1,grounded:true});
+const longRun=recorder.finish([1,4,9],{x:2792,y:532,facing:1,grounded:true});
+assert(courseApi.encode(longRun).length<1000&&courseApi.decode(courseApi.encode(longRun)));
+console.log(`PASS: physics, platform reach, powers, 400 templates, 1,000-chunk streaming, saves, controls, audio envelopes, guardian, ending, grotto, three-bud chain, four chapter crossings, observatory escape, garden and replay save isolation, high/low vines, orchard, moving wheel, three-section race and ghost links. Jump height ${height.toFixed(2)}.`);

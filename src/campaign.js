@@ -10,6 +10,9 @@ window.PetalCampaign=(()=>{
     const realm=Math.floor(index/10),room=index%10;
     const ledge=(x,y,w=145,type='platform')=>shelf(x,y,w,type);
     const bud=(x,y)=>item(x,y,'bud');
+    if((realm===1&&room===2)||(realm===2&&room===3)||(realm===3&&room===2)){
+      item(320,346,'seedpod');c.pickups.at(-1).h=74;
+    }
     const petal=(x,y,slot)=>{
       const id=realm*3+slot;
       c.pickups.push({x:c.x+x,y,baseY:y,w:24,h:28,type:'relic',phase:slot,id,dead:relics.has(id)});
@@ -95,11 +98,11 @@ window.PetalCampaign=(()=>{
     oval(c,0,-1,7,11,'#6c617f');stroke(c,'#7c7189',1.5,[[-8,-17],[0,-9],[8,-17]]);
     c.restore();
   }
-  function fox(c,x,y,t,sleep=false){
+  function fox(c,x,y,t,sleep=false,earsDown=false){
     c.save();c.translate(x,y);
     oval(c,-13,-9,14,6,'#ad6645',-.42);oval(c,-23,-5,6,4,'#fff0cf',-.5);
     oval(c,0,-9,12,8,'#c9814f');oval(c,9,-17,8,7,'#dc955e');
-    stroke(c,'#a9684b',4,[[5,-20],[5,-27],[10,-21],[15,-26],[15,-19]]);
+    stroke(c,'#a9684b',4,earsDown?[[4,-20],[-4,-21],[9,-21],[4,-24],[15,-19]]:[[5,-20],[5,-27],[10,-21],[15,-26],[15,-19]]);
     oval(c,13,-15,5,3,'#ffe7be');oval(c,13,-18,1.3,1.3,'#382e3b');
     if(!sleep)for(const k of [-1,1])stroke(c,'#7d554e',3,[[k*6,-6],[k*6+Math.sin(t*8+k)*3,0]]);
     c.restore();

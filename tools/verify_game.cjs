@@ -49,9 +49,9 @@ const sandbox={
   navigator:{getGamepads:()=>[]},matchMedia:()=>({matches:false}),
   performance:{now:()=>0},requestAnimationFrame(){},setInterval(){},setTimeout(){}
 };
-sandbox.window.PetalAssets={images:{},failures:[],music:['meadow','clouds','desert','twilight'].map(n=>`assets/audio/${n}.wav`).concat('assets/audio/echo-grotto.mp3'),ready:Promise.resolve()};
+sandbox.window.PetalAssets={images:{},failures:[],music:['meadow','clouds','desert','twilight'].map(n=>`assets/audio/${n}.wav`).concat('assets/audio/echo-grotto.mp3','assets/audio/raincaller.mp3'),ready:Promise.resolve()};
 vm.createContext(sandbox);
-for(const file of ['audio.js','art.js','grotto.js','campaign.js','orchard.js','courses.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),sandbox);
+for(const file of ['audio.js','art.js','grotto.js','campaign.js','orchard.js','courses.js','rainforest.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),sandbox);
 const source=fs.readFileSync(path.join(root,'src/game.js'),'utf8').replace(/\}\)\(\);\s*$/,
   'globalThis.test={game,input,World,start,update,render,collect,hitBlock,hurt,die,togglePause,saveStory,resumeStory,readSavedStory,makeKeeper,updateDeluxe,audio,enterOrchard,placeAtWheel,garden,beginCourse};})();');
 assert(source.includes('globalThis.test='),'Test export insertion failed');
@@ -242,3 +242,30 @@ for(let i=0;i<18000;i++)recorder.tick({x:68+i*.15,y:532,facing:1,grounded:true})
 const longRun=recorder.finish([1,4,9],{x:2792,y:532,facing:1,grounded:true});
 assert(courseApi.encode(longRun).length<1000&&courseApi.decode(courseApi.encode(longRun)));
 console.log(`PASS: physics, platform reach, powers, 400 templates, 1,000-chunk streaming, saves, controls, audio envelopes, guardian, ending, grotto, three-bud chain, four chapter crossings, observatory escape, garden and replay save isolation, high/low vines, orchard, moving wheel, three-section race and ghost links. Jump height ${height.toFixed(2)}.`);
+
+// A completed original save opens Chapter II. The same player physics handle its
+// moving platforms, regular checkpoints, and the final guardian's damage window.
+reset();api.garden.complete=true;element('rainStart').onclick();
+const rain=sandbox.window.PetalRainforest;
+assert.equal(g.checkpoint,48000);
+for(let r=0;r<4;r++){
+  const base=(5+r)*9600;
+  assert.equal(g.checkpoint,base);
+  g.player.x=base+4980;g.player.y=500;step(2);api.saveStory();
+  assert.equal(api.readSavedStory().checkpoint,base+4800);
+  api.resumeStory();assert.equal(g.checkpoint,base+4800);api.render();
+  if(r<3){g.player.x=base+rain.end;step(1);}
+}
+g.player.x=rain.arena+90;step();assert(g.boss.rain&&g.boss.active);
+let b=g.boss;
+for(let i=0;i<280;i++){g.player.invincible=5;step();}
+assert(b.waves.length===2&&b.weak);
+for(let n=0;n<5;n++){
+  b.t=2.6;b.flash=0;g.player.x=b.x-12;g.player.y=b.y-51;g.player.dash=.1;g.player.invincible=2;
+  api.updateDeluxe(1/120,b.y-25);
+}
+assert(b.defeated);api.saveStory();api.resumeStory();assert(g.boss.defeated);
+g.player.x=rain.arena+1430;api.updateDeluxe(1/120,530);
+assert.equal(g.state,'VICTORY');assert.equal(element('rainNext').hidden,true);
+assert.equal(element('victoryHeading').textContent,'The rainforest sings again.');
+console.log('PASS: legacy completion unlock, four rainforest crossings, checkpoint resume, Raincaller pounce and ripples, five-hit defeat, saved arch, eight-realm ending.');

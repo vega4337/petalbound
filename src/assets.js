@@ -1,6 +1,7 @@
 /* Asset paths are relative to index.html: works on GitHub project pages and file://. */
 window.PetalAssets = (() => {
   const paths = {
+    rainforest: 'assets/art/rainforest.webp',
     orchard: 'assets/art/orchard-tortoise.webp',
     meadow: 'assets/art/meadow.png',
     clouds: 'assets/art/clouds.png',
@@ -10,7 +11,7 @@ window.PetalAssets = (() => {
     creatures: 'assets/art/creatures-atlas.png'
   };
   const music = ['meadow', 'clouds', 'desert', 'twilight'].map(name => `assets/audio/${name}.wav?v=arrangements-2`);
-  music.push('assets/audio/echo-grotto.mp3');
+  music.push('assets/audio/echo-grotto.mp3','assets/audio/raincaller.mp3');
   const images = {}, failures = [];
   let completed = 0;
   const jobs = Object.entries(paths).map(([name, path]) => new Promise(resolve => {

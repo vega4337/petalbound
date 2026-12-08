@@ -1,6 +1,6 @@
 # Petalbound Deluxe — The Four Lights
 
-A complete, build-free browser platformer with original painted scenery and character sprites, four realm scores and a hidden cavern theme, a four-realm story, an encounter with the Moonkeeper, and an independent endless mode.
+A complete, build-free browser platformer with original painted scenery and character sprites, four realm scores and a hidden cavern theme, an eight-realm story, encounters with the Moonkeeper and Yara the Raincaller, and an independent endless mode.
 
 **Everything required to play is included.** There are no remote scripts, CDN dependencies, API keys, account requirements, paid asset packs, or runtime package installations.
 
@@ -164,3 +164,15 @@ During authoring, JavaScript syntax, native Canvas renders, platform reach, vari
 Playback was also checked in a mobile-emulated Edge browser: the 192-second buffer continued producing non-silent output across its loop boundary, and pause/resume and mute controls worked. Audio lifecycle regression checks cover interrupted playback, crossfades, end recovery, delayed loading, per-realm failures, buffer release, and direct-file fallback. Physical iPhone/Android playback and perceived musical quality still depend on the actual device and listening preferences.
 
 This repository is published with GitHub Pages from the main branch and repository root.
+
+
+### Chapter II · The Raincaller
+
+Walk through the Moonkeeper’s gate and choose **Enter the rainforest**. A save that already finished The Four Lights unlocks the same button on the title screen. **Continue** resumes your rainforest checkpoint.
+
+| Realm | Crossing |
+| --- | --- |
+| V · Kapok Crown | Follow capuchins across swinging branches and dash through seedpods to reach optional high routes. |
+| VI · Orchid Falls | Ride rising lily pads past toucans and climb above the mist. |
+| VII · The Copper Delta | Cross floating mangrove roots before they sink, with tree frogs on the banks. |
+| VIII · Thunder Orchid Ruins | Watch the sparks on charged terraces. Jump the Raincaller’s landing ripples and strike when her orchid opens. |

@@ -816,7 +816,7 @@ h1 .flower {
 #menu .primary:hover { background:#fff6e7; }
 #menu .subtle { background:#ffffff0c; color:#f8e8d6; border-color:#fff1d845; backdrop-filter:blur(8px); font-size:11px; }
 #menu .subtle:hover { background:#ffffff1c; }
-.secondary-start { display:flex; align-items:center; gap:10px; margin-top:12px; }
+.secondary-start { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px; }
 #menu .start-hint { color:#e3d8cd; }
 #menu .title-footer { color:#d4dace; font-size:10px; margin-top:23px; }
 #menu .title-footer strong { color:#fff2d4; }

@@ -1875,7 +1875,7 @@
   }
   function saveStory(){
     if(game.replay||game.mode!=='story'||game.checkpoint<=0||game.state==='MENU'||game.state==='VICTORY')return;
-    savedStory={version:2,seed:game.seed,checkpoint:game.checkpoint,maxX:game.maxX,score:game.score,coins:game.coins,lives:Math.max(3,game.lives),playtime:game.playtime,relics:[...game.relics],inOrchard:!!game.orchard,orchardCleared:game.orchardCleared,atWheel:game.atWheel,rainArena:!!game.boss?.rain&&game.retry===rain.arena+25,rainDefeated:!!game.boss?.rain&&game.boss.defeated};
+    savedStory={version:2,seed:game.seed,checkpoint:game.checkpoint,maxX:game.maxX,score:game.score,coins:game.coins,lives:Math.max(3,game.lives),playtime:game.playtime,relics:[...game.relics],inOrchard:!!game.orchard,orchardCleared:game.orchardCleared,atWheel:game.atWheel,rainArena:!!game.boss?.rain&&game.retry===rain.arena+25,rainDefeated:!!game.boss?.rain&&game.boss.defeated,rainHealth:game.boss?.rain?game.boss.hp:undefined};
     try{localStorage.setItem('petalbound-deluxe-story',JSON.stringify(savedStory));}catch{}
   }
   function resumeStory(){
@@ -1889,7 +1889,9 @@
     Object.assign(game,{checkpoint:s.checkpoint,nextCheckpoint:s.checkpoint+CHECKPOINT,maxX:Math.max(s.checkpoint+115,s.maxX||0),score:Math.max(0,s.score||0),coins:Math.max(0,s.coins||0),lives:clamp(s.lives||3,3,5),playtime:Math.max(0,s.playtime||0),camera:Math.max(0,s.checkpoint+115-viewW*.32),camY:0,deathTimer:0,particles:[],popups:[],ghosts:[],pulses:[],hitstop:0,shake:0,runStartBest:game.best,boss:makeKeeper(),companion:{x:s.checkpoint+70,y:470},lastBiome:Math.floor(s.checkpoint/BIOME)});
     if(rainIndex()>=0){
       game.boss=rain.makeCat();
-      if(rainIndex()===3&&s.rainArena){game.retry=rain.arena+25;game.player.x=game.retry;game.camera=game.retry-viewW*.32;game.boss.defeated=!!s.rainDefeated;}
+      if(rainIndex()===3&&s.rainArena){game.retry=rain.arena+25;game.player.x=game.retry;game.camera=game.retry-viewW*.32;game.boss.defeated=!!s.rainDefeated;
+        if(game.boss.defeated)game.boss.hp=0;
+        else if(Number.isInteger(s.rainHealth))game.boss.hp=clamp(s.rainHealth,1,5);}
     }
     game.world.stream(game.player.x,game.checkpoint);$('help').hidden=true;$('settings').hidden=true;
     if(s.inOrchard&&s.checkpoint<BIOME){setState('PLAYING');enterOrchard();return;}
@@ -2010,7 +2012,7 @@
     if(rainIndex()!==3)return;
     const p=game.player,b=game.boss,a=rain.arena;
     if(!b?.rain)return;
-    if(!b.active&&!b.defeated&&p.x>a+60){
+    if(!b.active&&!b.defeated&&(p.x>a+60||game.retry===a+25)){
       b.active=true;game.retry=a+25;saveStory();
       toast('Yara, the Raincaller','Watch the golden landing mark. Jump the ripple, then dash at her orchid.',5);
     }
@@ -2021,15 +2023,19 @@
         burst(b.x,b.y,'#ffe69f',28,180);audio.fx('power');
         if(!b.hp){
           b.active=false;b.defeated=true;b.waves=[];game.score+=5000;
-          audio.fx('checkpoint');toast('The rain has come home','Walk through the orchid arch.',5);saveBest();
+          burst(b.x,b.y-30,'#ffdbef',48,225);
+          audio.fx('checkpoint');toast('The Raincaller awakens','The rainforest sings again.',2);saveBest();
         }
       });
       $('bossName').textContent='YARA · THE RAINCALLER';
       $('bossHealth').textContent='✧ '.repeat(b.hp).trim();
-      $('bossHint').textContent=b.weak?'Orchid open · stomp or dash!':'Watch the landing mark · jump the ripple';
+      $('bossHint').textContent=b.weak?'Orchid open · stomp or dash!':b.t>2.15?'Recovering · another pounce is coming':'Watch the landing mark · jump the ripple';
     }
     $('bossHud').hidden=!b.active;
-    if(b.defeated&&p.x>a+1405&&game.deathTimer<=0)finishStory();
+    if(b.defeated&&game.deathTimer<=0){
+      b.petalTime+=dt;
+      if(b.petalTime>=1.4||p.x>a+1405)finishStory();
+    }
   }
   function enterOrchard(){
     const previous=game.player;clearGrowth();game.orchard=game.world=new orchard.Orchard();

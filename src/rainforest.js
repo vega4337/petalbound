@@ -148,7 +148,7 @@ window.PetalRainforest=(()=>{
     }else cat(c,t,false);
     c.restore();
   }
-  function makeCat(){return{rain:true,active:false,defeated:false,hp:5,t:0,x:arena+750,y:552,aim:arena+400,from:arena+750,dir:-1,waves:[],weak:false,flash:0};}
+  function makeCat(){return{rain:true,active:false,defeated:false,hp:5,t:0,x:arena+750,y:552,aim:arena+400,from:arena+750,dir:-1,waves:[],weak:false,flash:0,petalTime:0};}
   function encounter(b,p,dt,previous,hurt,hit){
     const cycle=b.hp<=2?4.25:5,old=b.t;
     b.t+=dt;b.flash=Math.max(0,b.flash-dt);
@@ -176,7 +176,10 @@ window.PetalRainforest=(()=>{
     if(b.active&&b.t<2.15){oval(c,b.aim,572,44,5,'#ffeaa7bb');oval(c,b.aim,572,32,2,'#bf783b');}
     for(const w of b.waves){curve(c,[w.x-16,576,w.x-7,550,w.x+7,550,w.x+16,576],'#a9f7eb',4);}
     c.translate(b.x,b.y+20);c.scale(b.dir*2.35,2.35);
-    if(b.flash>.1)c.globalAlpha=.65;
+    if(b.defeated){
+      c.globalAlpha=Math.max(0,1-b.petalTime/1.4);
+      c.translate(0,-b.petalTime*8);
+    }else if(b.flash>.1)c.globalAlpha=.65;
     cat(c,b.t,true);
     for(let i=0;i<5;i++)oval(c,11+Math.cos(i*1.26)*4,-26+Math.sin(i*1.26)*3,4,2,b.weak?'#fff3ae':'#88d5e8',i);
     c.restore();

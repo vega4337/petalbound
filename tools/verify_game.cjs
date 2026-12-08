@@ -53,7 +53,7 @@ sandbox.window.PetalAssets={images:{},failures:[],music:['meadow','clouds','dese
 vm.createContext(sandbox);
 for(const file of ['audio.js','art.js','grotto.js','campaign.js','orchard.js','courses.js','rainforest.js'])vm.runInContext(fs.readFileSync(path.join(root,'src',file),'utf8'),sandbox);
 const source=fs.readFileSync(path.join(root,'src/game.js'),'utf8').replace(/\}\)\(\);\s*$/,
-  'globalThis.test={game,input,World,start,update,render,collect,hitBlock,hurt,die,togglePause,saveStory,resumeStory,readSavedStory,makeKeeper,updateDeluxe,audio,enterOrchard,placeAtWheel,garden,beginCourse};})();');
+  'globalThis.test={game,input,World,start,update,render,collect,hitBlock,hurt,die,togglePause,saveStory,resumeStory,readSavedStory,reloadCheckpoint(){savedStory=readSavedStory();resumeStory();},makeKeeper,updateDeluxe,audio,enterOrchard,placeAtWheel,garden,beginCourse};})();');
 assert(source.includes('globalThis.test='),'Test export insertion failed');
 vm.runInContext(source,sandbox);
 const api=sandbox.test,g=api.game,keys=api.input;
@@ -257,15 +257,38 @@ for(let r=0;r<4;r++){
   if(r<3){g.player.x=base+rain.end;step(1);}
 }
 g.player.x=rain.arena+90;step();assert(g.boss.rain&&g.boss.active);
-let b=g.boss;
-for(let i=0;i<280;i++){g.player.invincible=5;step();}
-assert(b.waves.length===2&&b.weak);
-for(let n=0;n<5;n++){
-  b.t=2.6;b.flash=0;g.player.x=b.x-12;g.player.y=b.y-51;g.player.dash=.1;g.player.invincible=2;
-  api.updateDeluxe(1/120,b.y-25);
+// Dodge the marked pounce, then dash back through the exposed orchid using
+// normal inputs. Never set HP, phase, hit immunity, or a hitbox in this fight.
+let attacked=false,previousPhase=0,attacks=0,midFightSave;
+for(let tick=0;tick<120*45&&!g.boss.defeated;tick++){
+  const b=g.boss,p=g.player,delta=b.x-(p.x+p.w/2);
+  if(b.t<previousPhase)attacked=false;
+  previousPhase=b.t;
+  keys.left=keys.right=false;
+  if(b.t>1.1&&b.t<1.75){
+    keys.right=b.aim<rain.arena+690;keys.left=!keys.right;
+  }else if(b.weak&&!attacked){
+    keys.right=delta>0;keys.left=!keys.right;
+    if(Math.abs(delta)<149){keys.dashPress=true;attacked=true;attacks++;}
+  }
+  step();
+  if(g.boss.hp===2&&!midFightSave){api.saveStory();midFightSave=storage['petalbound-deluxe-story'];}
 }
-assert(b.defeated);api.saveStory();api.resumeStory();assert(g.boss.defeated);
-g.player.x=rain.arena+1430;api.updateDeluxe(1/120,530);
-assert.equal(g.state,'VICTORY');assert.equal(element('rainNext').hidden,true);
+assert(g.boss.defeated,'Five playable attack cycles must resolve the fight');
+assert(attacks>=5);assert(midFightSave);
+keys.left=keys.right=false;
+const winningSave=storage['petalbound-deluxe-story'];
+step(240);
+assert.equal(g.state,'VICTORY','Victory must reach a stationary player after the final hit');
+assert.equal(element('rainNext').hidden,true);
 assert.equal(element('victoryHeading').textContent,'The rainforest sings again.');
-console.log('PASS: legacy completion unlock, four rainforest crossings, checkpoint resume, Raincaller pounce and ripples, five-hit defeat, saved arch, eight-realm ending.');
+storage['petalbound-deluxe-story']=winningSave;
+const oldWin=JSON.parse(winningSave);
+delete oldWin.rainHealth; // Also recover a win saved by the previous build.
+storage['petalbound-deluxe-story']=JSON.stringify(oldWin);
+api.reloadCheckpoint();step(240);assert.equal(g.state,'VICTORY');
+storage['petalbound-deluxe-story']=midFightSave;
+api.reloadCheckpoint();step(1);
+assert(g.boss.active);assert.equal(g.boss.hp,2);
+step(260);assert(g.boss.waves.length>0,'A reloaded low-health guardian still attacks');
+console.log('PASS: rainforest checkpoints, full Raincaller battle through both speeds and automatic ending.');
